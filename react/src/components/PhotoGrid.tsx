@@ -77,7 +77,7 @@ export default function PhotoGrid({ photos }: Props) {
     if (imgData) {
       const url = imgData.url || imgData.data?.attributes?.url;
       if (url) {
-        return url.startsWith('http') ? url : `http://localhost:1337${url}`;
+        return url.startsWith('http') ? url : `${import.meta.env.PUBLIC_STRAPI_URL || 'http://localhost:1337'}${url}`;
       }
     }
     return '/favicon.png';
