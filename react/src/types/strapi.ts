@@ -170,6 +170,18 @@ export interface StrapiDonation {
   updatedAt: string;
 }
 
+export interface SanitizedPhotoSummary {
+  documentId: string;
+  title: string;
+  classic_munch_count: number;
+  cheddar_munch_count: number;
+  views: number;
+  author: {
+    username: string;
+    nickname?: string;
+  } | null;
+}
+
 export interface StrapiCommunityStats {
   community: {
     total_users: number;
@@ -186,9 +198,9 @@ export interface StrapiCommunityStats {
       nickname: string;
       followers: number;
     }[];
-    top_photos_chips: StrapiPhoto[];
-    top_photos_cheddar: StrapiPhoto[];
-    top_photos_clicks: StrapiPhoto[];
+    top_photos_chips: SanitizedPhotoSummary[];
+    top_photos_cheddar: SanitizedPhotoSummary[];
+    top_photos_clicks: SanitizedPhotoSummary[];
   };
   user: {
     classic_munch_given_total: number;

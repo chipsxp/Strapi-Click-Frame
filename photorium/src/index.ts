@@ -108,7 +108,6 @@ export default {
           'api::category.category.delete',
           'api::category.category.find',
           'api::category.category.findOne',
-          'api::category.category.merge',
           'api::comment.comment.create',
           'api::comment.comment.find',
           'api::comment.comment.findOne',
