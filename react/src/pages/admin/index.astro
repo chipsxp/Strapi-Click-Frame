@@ -1,22 +1,105 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import type { StrapiCommunityStats } from '../../types/strapi';
+
+interface PaginatedMetaResponse {
+  meta?: {
+    pagination?: {
+      total?: number;
+    };
+  };
+}
+
+const { user, token } = Astro.locals;
+const roleType = user?.role?.type;
+
+if (!user || (roleType !== 'editor' && roleType !== 'admin')) {
+  return Astro.redirect('/');
+}
+
+const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
+const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+let stats: StrapiCommunityStats | null = null;
+let totalCategories = 0;
+
+try {
+  const [statsRes, categoriesRes] = await Promise.all([
+    fetch(`${strapiUrl}/api/community-stats`, { headers: authHeaders }),
+    fetch(`${strapiUrl}/api/categories?pagination[pageSize]=1`, { headers: authHeaders }),
+  ]);
+
+  if (statsRes.ok) {
+    stats = (await statsRes.json()) as StrapiCommunityStats;
+  }
+
+  if (categoriesRes.ok) {
+    const catJson = (await categoriesRes.json()) as PaginatedMetaResponse;
+    totalCategories = catJson.meta?.pagination?.total ?? 0;
+  }
+} catch (error) {
+  console.error('Error loading admin dashboard stats:', error);
+}
+
+const totalPhotos = stats?.community.total_photos ?? 0;
+const totalUsers = stats?.community.total_users ?? 0;
+const totalMunching = stats?.community.total_munching ?? 0;
+const monthlyDonations = stats?.community.monthly_total_donation ?? 0;
 ---
 
 <AdminLayout title="Admin Dashboard">
-	<h1>Dashboard</h1>
-	<p>Welcome to the admin panel. Here you can manage photos, users, and tags.</p>
-	<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px;">
-		<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-			<h3>Total Photos</h3>
-			<p style="font-size: 24px; font-weight: bold; color: #2980b9;">1,636</p>
-		</div>
-		<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-			<h3>Users</h3>
-			<p style="font-size: 24px; font-weight: bold; color: #27ae60;">12</p>
-		</div>
-		<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-			<h3>Tags</h3>
-			<p style="font-size: 24px; font-weight: bold; color: #8e44ad;">84</p>
-		</div>
-	</div>
+  <h1>Moderation &amp; Community Overview</h1>
+  <p>Live metrics from Strapi. Use Flavor &amp; Stash Tools or any Photo page for Editor comment moderation and category merges.</p>
+  <div class="cards-grid">
+    <div class="stat-card">
+      <h3>Total Photos</h3>
+      <p class="stat-number photos">{totalPhotos.toLocaleString()}</p>
+    </div>
+    <div class="stat-card">
+      <h3>Registered Users</h3>
+      <p class="stat-number users">{totalUsers.toLocaleString()}</p>
+    </div>
+    <div class="stat-card">
+      <h3>Active Flavors</h3>
+      <p class="stat-number flavors">{totalCategories.toLocaleString()}</p>
+    </div>
+    <div class="stat-card">
+      <h3>Total Munches</h3>
+      <p class="stat-number munches">{totalMunching.toLocaleString()}</p>
+    </div>
+    <div class="stat-card">
+      <h3>This Month Support</h3>
+      <p class="stat-number support">${monthlyDonations.toLocaleString()}</p>
+    </div>
+  </div>
 </AdminLayout>
+
+<style>
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+  }
+  .stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .stat-card h3 {
+    margin: 0 0 8px 0;
+    color: #34495e;
+    font-size: 0.95rem;
+  }
+  .stat-number {
+    margin: 0;
+    font-size: 26px;
+    font-weight: bold;
+  }
+  .photos { color: #2980b9; }
+  .users { color: #27ae60; }
+  .flavors { color: #8e44ad; }
+  .munches { color: #e67e22; }
+  .support { color: #d35400; }
+</style>
