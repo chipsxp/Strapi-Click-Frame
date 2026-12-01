@@ -71,15 +71,15 @@ export default function CommentSection({ photoId, initialComments, user }: Props
         setNewComment('');
       }
 
-      const audio = new Audio('/crunch.mp3');
+      const audio = new Audio('/sfx/crunch.mp3');
       audio.play().catch(() => {});
 
       setTimeout(() => {
         window.location.reload();
       }, 500);
 
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to post comment');
     } finally {
       setIsSubmitting(false);
     }
@@ -109,8 +109,8 @@ export default function CommentSection({ photoId, initialComments, user }: Props
         });
       });
 
-    } catch (err: any) {
-      setErrorMessage(err.message);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to delete comment');
       setIsErrorModalOpen(true);
     }
   };

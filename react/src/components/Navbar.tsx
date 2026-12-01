@@ -1,56 +1,107 @@
-import React, { useState, useEffect } from "react";
-import type { StrapiUser, StrapiPhoto } from "../types/strapi";
-import styles from "./Navbar.module.css";
+import React, { useState, useEffect } from 'react';
+import type { StrapiUser, StrapiPhoto } from '../types/strapi';
+import styles from './Navbar.module.css';
 
 interface Props {
   user?: StrapiUser | null;
 }
 
+interface CommentNotificationItem {
+  documentId: string;
+}
+
+interface CommentNotificationsResponse {
+  data?: CommentNotificationItem[];
+}
+
+interface FollowingFeedResponse {
+  data?: StrapiPhoto[];
+}
+
 export default function Navbar({ user }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [hasNewArt, setHasNewArt] = useState(false);
 
   useEffect(() => {
-    if (!user || !user.following || user.following.length === 0) return;
+    if (!user) return;
 
     const checkNewArt = async () => {
+      if (document.hidden) return;
+
+      if (window.location.pathname === '/dashboard') {
+        localStorage.setItem('lastViewedFollowingFeed', new Date().toISOString());
+        setHasNewArt(false);
+        return;
+      }
+
       try {
-        const strapiUrl = import.meta.env.PUBLIC_STRAPI_URL || "http://127.0.0.1:1337";
-        const followingIds = user.following?.map((u: any) => u.id) || [];
-        
-        if (followingIds.length === 0) return;
+        let hasNewComments = false;
+        let hasNewPhotos = false;
 
-        const params = new URLSearchParams();
-        followingIds.forEach((id: number, index: number) => {
-          params.append(`filters[author][id][$in][${index}]`, id.toString());
-        });
-        params.append('sort', 'createdAt:desc');
-        params.append('pagination[limit]', '1');
+        let dismissedIds: string[] = [];
+        try {
+          const stored = localStorage.getItem('dismissed_sizzles');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed)) {
+              dismissedIds = parsed.filter((item): item is string => typeof item === 'string');
+            }
+          }
+        } catch {
+          // Ignore malformed localStorage entries
+        }
 
-        const res = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
-        if (!res.ok) return;
-
-        const json = await res.json();
-        const latestPhoto: StrapiPhoto = json.data?.[0];
-
-        if (latestPhoto) {
-          const lastViewed = localStorage.getItem('lastViewedFollowingFeed');
-          if (!lastViewed || new Date(latestPhoto.createdAt) > new Date(lastViewed)) {
-            setHasNewArt(true);
+        // 1. Check unread comment/reply notifications via same-origin SSR proxy
+        const notifRes = await fetch('/api/comment-notifications');
+        if (notifRes.ok) {
+          const notifJson = (await notifRes.json()) as CommentNotificationsResponse;
+          if (notifJson.data && notifJson.data.length > 0) {
+            hasNewComments = notifJson.data.some(
+              (n) => !dismissedIds.includes(`comment_${n.documentId}`)
+            );
           }
         }
+
+        // 2. Check new art from followed artists via same-origin SSR proxy
+        if (user.following && user.following.length > 0) {
+          const res = await fetch('/api/notifications');
+          if (res.ok) {
+            const json = (await res.json()) as FollowingFeedResponse;
+            const latestPhoto = json.data?.[0];
+            if (latestPhoto) {
+              const lastViewed = localStorage.getItem('lastViewedFollowingFeed');
+              const isNewer =
+                !lastViewed || new Date(latestPhoto.createdAt) > new Date(lastViewed);
+              const isNotDismissed =
+                !dismissedIds.includes(latestPhoto.documentId) &&
+                !dismissedIds.includes(`photo_${latestPhoto.documentId}`);
+              if (isNewer && isNotDismissed) {
+                hasNewPhotos = true;
+              }
+            }
+          }
+        }
+
+        setHasNewArt(hasNewComments || hasNewPhotos);
       } catch (err) {
-        console.error("Failed to check for new art:", err);
+        console.error('Failed to check for notifications:', err);
       }
     };
 
     checkNewArt();
-    // Check every 5 minutes
     const interval = setInterval(checkNewArt, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+    const handleVisibility = () => {
+      if (!document.hidden) checkNewArt();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [user]);
 
-  const handleSearch = (e: SubmitEvent) => {
+  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (query.trim()) {
       window.location.href = `/search?q=${encodeURIComponent(query.trim())}`;
@@ -74,23 +125,18 @@ export default function Navbar({ user }: Props) {
                 {user.classic_munch_given_total || 0}
               </span>
             )}
-            <span
-              className={styles.potatoChip}
-              title="Classic Chips Given"
-            ></span>
+            <span className={styles.potatoChip} title="Classic Chips Given"></span>
             {user && (
               <span className={styles.chipCount}>
                 {user.cheddar_munch_balance || 0}
               </span>
             )}
-            <span
-              className={styles.cheddarChip}
-              title="Cheddar Chips Available"
-            ></span>
+            <span className={styles.cheddarChip} title="Cheddar Chips Available"></span>
           </div>
           <span className={styles.logotext}>Photorium</span>
         </a>
         <button
+          type="button"
           className={`${styles.themeSwitch} ${styles.mobileThemeSwitch}`}
           title="Toggle Theme"
           onClick={toggleTheme}
@@ -99,7 +145,7 @@ export default function Navbar({ user }: Props) {
         </button>
       </div>
       <div className={styles.center}>
-        <form className={styles.searchContainer} onSubmit={(e) => handleSearch(e as unknown as SubmitEvent)}>
+        <form className={styles.searchContainer} onSubmit={handleSearch}>
           <button type="submit" className={styles.searchIconBtn}>
             <span className={styles.searchIcon}>🔍</span>
           </button>
@@ -112,6 +158,7 @@ export default function Navbar({ user }: Props) {
           />
         </form>
         <button
+          type="button"
           className={`${styles.themeSwitch} ${styles.desktopThemeSwitch}`}
           title="Toggle Theme"
           onClick={toggleTheme}
@@ -120,7 +167,14 @@ export default function Navbar({ user }: Props) {
         </button>
         <div className={styles.notificationWrapper}>
           {user ? (
-            <a href="/dashboard" className={styles.navLink}>
+            <a
+              href="/dashboard"
+              className={styles.navLink}
+              onClick={() => {
+                localStorage.setItem('lastViewedFollowingFeed', new Date().toISOString());
+                setHasNewArt(false);
+              }}
+            >
               Dashboard
             </a>
           ) : (
@@ -128,7 +182,12 @@ export default function Navbar({ user }: Props) {
               Log In
             </a>
           )}
-          {hasNewArt && <span className={styles.notificationDot} title="New art from artists you follow!"></span>}
+          {hasNewArt && (
+            <span
+              className={styles.notificationDot}
+              title="New activity in your stash or followed artists!"
+            ></span>
+          )}
         </div>
         {!user && (
           <a href="/signup" className={styles.signupBtn}>
@@ -136,9 +195,7 @@ export default function Navbar({ user }: Props) {
           </a>
         )}
       </div>
-      <div className={styles.right}>
-        {/* Placeholder for future right-side items */}
-      </div>
+      <div className={styles.right}></div>
     </nav>
   );
 }

@@ -16,27 +16,26 @@ export default function PhotoGrid({ photos }: Props) {
   });
 
   const handleMunch = async (photoId: string, type: 'classic' | 'cheddar') => {
-    // Play crunch sound only if it exists (silent fail)
     const audio = new Audio('/sfx/crunch.mp3');
-    audio.play().catch(() => {
-      // Audio not found or blocked, ignore
-    });
+    audio.play().catch(() => {});
 
-    // Optimistic UI update
-    setLocalPhotos(prev => prev.map(p => {
-      if (p.documentId === photoId) {
-        return {
-          ...p,
-          classic_munch_count: type === 'classic' ? (p.classic_munch_count || 0) + 1 : p.classic_munch_count,
-          cheddar_munch_count: type === 'cheddar' ? (p.cheddar_munch_count || 0) + 1 : p.cheddar_munch_count
-        };
-      }
-      return p;
-    }));
+    setLocalPhotos((prev) =>
+      prev.map((p) => {
+        if (p.documentId === photoId) {
+          return {
+            ...p,
+            classic_munch_count:
+              type === 'classic' ? (p.classic_munch_count || 0) + 1 : p.classic_munch_count,
+            cheddar_munch_count:
+              type === 'cheddar' ? (p.cheddar_munch_count || 0) + 1 : p.cheddar_munch_count,
+          };
+        }
+        return p;
+      })
+    );
 
-    const toastId = toast.loading(`Munching...`);
+    const toastId = toast.loading('Munching...');
 
-    // Trigger API call
     try {
       const response = await fetch('/api/give-chip', {
         method: 'POST',
@@ -51,12 +50,9 @@ export default function PhotoGrid({ photos }: Props) {
       }
 
       if (!response.ok) {
-        const err = await response.json();
+        const err = (await response.json()) as { error?: string };
         const msg = err.error || 'Munch failed';
-
-        // Show prominent Alert Panel for these specific errors
         setErrorModal({ show: true, message: msg });
-
         toast.dismiss(toastId);
         setLocalPhotos(photos);
       } else {
@@ -72,12 +68,12 @@ export default function PhotoGrid({ photos }: Props) {
   const getImageUrl = (photo: StrapiPhoto) => {
     if (photo.ik_url) return photo.ik_url;
 
-    // Defensive check for Strapi 5 media response
     const imgData = photo.image;
     if (imgData) {
       const url = imgData.url || imgData.data?.attributes?.url;
       if (url) {
-        return url.startsWith('http') ? url : `${import.meta.env.PUBLIC_STRAPI_URL || 'http://localhost:1337'}${url}`;
+        const publicBase = import.meta.env.PUBLIC_STRAPI_URL || '';
+        return url.startsWith('http') ? url : `${publicBase}${url}`;
       }
     }
     return '/favicon.png';
@@ -85,7 +81,7 @@ export default function PhotoGrid({ photos }: Props) {
 
   return (
     <div className={styles.gridContainer}>
-      <Modal 
+      <Modal
         isOpen={errorModal.show}
         onClose={() => setErrorModal({ show: false, message: '' })}
         title="Hold on!"
@@ -94,58 +90,62 @@ export default function PhotoGrid({ photos }: Props) {
         confirmText="Got it"
       />
 
-      <div className={styles.masonry}>        {localPhotos.map((photo, index) => (
-          <div 
-            key={photo.documentId} 
+      <div className={styles.masonry}>
+        {localPhotos.map((photo, index) => (
+          <div
+            key={photo.documentId}
             className={styles.item}
             style={{ animationDelay: `${index * 0.05}s` }}
           >
             <div className={styles.card}>
-              {/* Primary Link: Wraps the whole card area */}
-              <a href={`/photo/${photo.documentId}`} className={styles.mainLink}>
-                <img 
-                  src={getImageUrl(photo)} 
-                  alt={photo.title}
-                  loading="lazy"
-                />
-                
-                <div className={styles.overlay}>
-                  <div className={styles.overlayTop}>
-                    <h3 className={styles.title}>{photo.title}</h3>
-                    <p className={styles.author}>by 
-                      <object>
-                        <a 
-                          href={`/artist/${encodeURIComponent(photo.author?.username || '')}`} 
-                          className={styles.authorLink}
-                          onClick={(e) => { e.stopPropagation(); }}
-                        >
-                          {photo.author?.username || 'Anonymous'}
-                        </a>
-                      </object>
-                    </p>
-                  </div>
-
-                  <div className={styles.munchControls}>
-                    <button 
-                      className={`${styles.munchBtn} ${styles.classic}`}
-                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleMunch(photo.documentId, 'classic'); }}
-                      title="Give a Classic Munch"
-                    >
-                      <span className={styles.chipIcon}>🍟</span>
-                      <span className={styles.count}>{photo.classic_munch_count || 0}</span>
-                    </button>
-                    
-                    <button 
-                      className={`${styles.munchBtn} ${styles.cheddar}`}
-                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleMunch(photo.documentId, 'cheddar'); }}
-                      title="Give a Cheddar Munch"
-                    >
-                      <span className={styles.chipIcon}>🧀</span>
-                      <span className={styles.count}>{photo.cheddar_munch_count || 0}</span>
-                    </button>
-                  </div>
-                </div>
+              <a
+                href={`/photo/${photo.documentId}`}
+                className={styles.mainLink}
+                aria-label={photo.title}
+              >
+                <img src={getImageUrl(photo)} alt={photo.title} loading="lazy" />
               </a>
+
+              <div className={styles.overlay}>
+                <div className={styles.overlayTop}>
+                  <h3 className={styles.title}>{photo.title}</h3>
+                  <p className={styles.author}>
+                    by{' '}
+                    {photo.author?.username ? (
+                      <a
+                        href={`/artist/${encodeURIComponent(photo.author.username)}`}
+                        className={styles.authorLink}
+                      >
+                        {photo.author.username}
+                      </a>
+                    ) : (
+                      <span>Anonymous</span>
+                    )}
+                  </p>
+                </div>
+
+                <div className={styles.munchControls}>
+                  <button
+                    type="button"
+                    className={`${styles.munchBtn} ${styles.classic}`}
+                    onClick={() => handleMunch(photo.documentId, 'classic')}
+                    title="Give a Classic Munch"
+                  >
+                    <span className={styles.chipIcon}>🍟</span>
+                    <span className={styles.count}>{photo.classic_munch_count || 0}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`${styles.munchBtn} ${styles.cheddar}`}
+                    onClick={() => handleMunch(photo.documentId, 'cheddar')}
+                    title="Give a Cheddar Munch"
+                  >
+                    <span className={styles.chipIcon}>🧀</span>
+                    <span className={styles.count}>{photo.cheddar_munch_count || 0}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         ))}

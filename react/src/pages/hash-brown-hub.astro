@@ -1,10 +1,12 @@
 ---
 import ClientLayout from '../layouts/ClientLayout.astro';
 import ProfileHeader from '../components/ProfileHeader';
-import type { StrapiCommunityStats } from '../types/strapi';
+import SupportHubButton from '../components/SupportHubButton';
+import type { StrapiCommunityStats, StrapiMedia } from '../types/strapi';
 
 const { user: currentUser, token } = Astro.locals;
 const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
+const paypalClientId = import.meta.env.PUBLIC_PAYPAL_CLIENT_ID || '';
 
 let stats: StrapiCommunityStats | null = null;
 try {
@@ -23,8 +25,8 @@ let coverImages: string[] = [];
 try {
   const configRes = await fetch(`${strapiUrl}/api/profile-config?populate=cover_images`);
   if (configRes.ok) {
-    const configJson = await configRes.json();
-    coverImages = configJson.data?.cover_images?.map((img: any) => img.url) || [];
+    const configJson = (await configRes.json()) as { data?: { cover_images?: StrapiMedia[] } };
+    coverImages = configJson.data?.cover_images?.map((img) => img.url) || [];
   }
 } catch (error) {
   console.error('Error fetching profile config:', error);
@@ -184,13 +186,28 @@ try {
               </div>
             </div>
 
-            <button class="donate-btn">Support the Hub</button>
+            <div style="margin-top: 2.5rem;">
+              <SupportHubButton
+                client:load
+                paypalClientId={paypalClientId}
+                isLoggedIn={true}
+                defaultNickname={currentUser.nickname || currentUser.username}
+              />
+            </div>
           </div>
         ) : (
           <div class="login-prompt">
             <h3>Join the Munching</h3>
             <p>Log in to track your personal chip stats and see your impact on the community.</p>
             <a href="/login" class="login-btn">Log In</a>
+            <div style="margin-top: 1.5rem;">
+              <SupportHubButton
+                client:load
+                paypalClientId={paypalClientId}
+                isLoggedIn={false}
+                defaultNickname=""
+              />
+            </div>
           </div>
         )}
       </aside>
