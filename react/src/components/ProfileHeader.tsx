@@ -16,7 +16,7 @@ export default function ProfileHeader({
   coverImages = [],
   currentPath = "/",
 }: ProfileHeaderProps) {
-  const strapiUrl = import.meta.env.PUBLIC_STRAPI_URL || "http://127.0.0.1:1337";
+  const strapiUrl = import.meta.env.PUBLIC_STRAPI_URL || "";
   const coverUrl =
     coverImages.length > 0
       ? coverImages[0].startsWith("http")

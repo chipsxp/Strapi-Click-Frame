@@ -7,7 +7,7 @@ import type { StrapiPhoto } from '../../types/strapi';
 const { id } = Astro.params;
 const { user } = Astro.locals;
 
-const strapiUrl = import.meta.env.STRAPI_URL || 'http://localhost:1337';
+const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 
 // Strapi 5 requires indexed query parameters for complex population via REST
 // Do not mix '*' with nested populate paths
@@ -43,12 +43,11 @@ const comments = (photo.comments || []).sort((a, b) =>
 const getImageUrl = (photo: StrapiPhoto) => {
   if (photo.ik_url) return photo.ik_url;
   
-  // Defensive check for Strapi 5 media response
-  const imgData = photo.image as any;
+  const imgData = photo.image;
   if (imgData) {
     const url = imgData.url || imgData.data?.attributes?.url;
     if (url) {
-      return url.startsWith('http') ? url : `http://localhost:1337${url}`;
+      return url.startsWith('http') ? url : `${strapiUrl}${url}`;
     }
   }
   return '/favicon.png';
@@ -132,12 +131,14 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
     </div>
   </div>
 
-  <script is:inline define:vars={{ id, strapiUrl }}>
-    // Track view after 2 seconds to avoid counting quick bounces
+  <script is:inline define:vars={{ id }}>
+    // Track view after 2 seconds via same-origin proxy (no backend URL exposed in client JS)
     setTimeout(async () => {
       try {
-        await fetch(`${strapiUrl}/api/photos/${id}/view`, {
-          method: 'POST'
+        await fetch('/api/photo-view', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ photoId: id })
         });
       } catch (err) {
         console.error('Failed to track view:', err);

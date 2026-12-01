@@ -77,7 +77,9 @@ export default {
         const publicUserPerms = [
           'plugin::users-permissions.user.find',
           'plugin::users-permissions.user.findOne',
-          'api::user-ext.user-ext.publicProfile'
+          'api::user-ext.user-ext.publicProfile',
+          'api::donation.paypal.createOrder',
+          'api::donation.paypal.captureOrder'
         ];
         
         for (const action of publicUserPerms) {
@@ -112,6 +114,10 @@ export default {
           'api::comment.comment.find',
           'api::comment.comment.findOne',
           'api::donation.donation.record',
+          'api::donation.paypal.createOrder',
+          'api::donation.paypal.captureOrder',
+          'api::notification.custom-notification.mine',
+          'api::notification.custom-notification.markRead',
           'api::community-stat.community-stat.getStats',
           'api::user-ext.user-ext.updateMe',
           'api::user-ext.user-ext.toggleFollow'
@@ -172,6 +178,10 @@ export default {
           'api::comment.comment.delete',
           'api::community-stat.community-stat.getStats',
           'api::donation.donation.record',
+          'api::donation.paypal.createOrder',
+          'api::donation.paypal.captureOrder',
+          'api::notification.custom-notification.mine',
+          'api::notification.custom-notification.markRead',
           'api::user-ext.user-ext.updateMe',
           'api::user-ext.user-ext.toggleFollow'
         ];
