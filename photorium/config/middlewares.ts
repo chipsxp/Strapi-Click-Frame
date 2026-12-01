@@ -20,6 +20,7 @@ const config: Core.Config.Middlewares = [
   'strapi::cors',
   'strapi::poweredBy',
   'strapi::query',
+  'global::rate-limit',
   'strapi::body',
   'strapi::session',
   'strapi::favicon',
