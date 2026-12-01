@@ -6,8 +6,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (jwt) {
     try {
-      // Fetch user info from Strapi with role populated
-      const response = await fetch(`${strapiUrl}/api/users/me?populate=role`, {
+      // Fetch user info from Strapi (`user.me` enriches role, following, and avatar server-side)
+      const response = await fetch(`${strapiUrl}/api/users/me`, {
         headers: {
           Authorization: `Bearer ${jwt}`,
         },
