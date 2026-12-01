@@ -2,7 +2,7 @@
 import ClientLayout from '../layouts/ClientLayout.astro';
 import ProfileHeader from '../components/ProfileHeader';
 import PhotoGrid from '../components/PhotoGrid';
-import type { StrapiPhoto, StrapiUser, StrapiProfileConfig, StrapiCommunityStats } from '../types/strapi';
+import type { StrapiPhoto, StrapiUser, StrapiCategory, StrapiProfileConfig, StrapiCommunityStats } from '../types/strapi';
 
 const { user: currentUser, token } = Astro.locals;
 
@@ -20,7 +20,9 @@ if (categoryParam) {
   params.append('filters[categories][slug][$eq]', categoryParam);
 }
 
-// Apply Following Feed filter if active
+let skipPhotoFetch = false;
+
+// Apply Following Feed filter if active (without sentinel IDs)
 if (feedParam === 'following' && currentUser) {
   const meRes = await fetch(`${strapiUrl}/api/users/me`, {
     headers: { Authorization: `Bearer ${token}` }
@@ -33,19 +35,21 @@ if (feedParam === 'following' && currentUser) {
       params.append(`filters[author][id][$in][${index}]`, id.toString());
     });
   } else {
-    // If following nobody, filter by a non-existent ID to show nothing
-    params.append('filters[author][id][$eq]', '9999999');
+    skipPhotoFetch = true;
   }
 }
 
-const photosRes = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
-const photosJson = await photosRes.json();
-const photos: StrapiPhoto[] = photosJson.data || [];
+let photos: StrapiPhoto[] = [];
+if (!skipPhotoFetch) {
+  const photosRes = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
+  const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
+  photos = photosJson.data || [];
+}
 
 // Fetch Top 10 Recent Categories directly to ensure the bar is "spicy" even with few photos
 const categoriesRes = await fetch(`${strapiUrl}/api/categories?sort=createdAt:desc&pagination[pageSize]=10`);
-const categoriesJson = await categoriesRes.json();
-const topCategories: any[] = categoriesJson.data || [];
+const categoriesJson = (await categoriesRes.json()) as { data?: StrapiCategory[] };
+const topCategories: StrapiCategory[] = categoriesJson.data || [];
 
 // Fetch Profile Config for header visuals
 let profileConfig: StrapiProfileConfig | undefined;

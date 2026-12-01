@@ -714,12 +714,64 @@ const resolveImageUrl = (url: string | undefined | null) => {
   });
 
   // --- Notification Feed Logic ---
-  let notifications: any[] = [];
+  interface DashboardNotificationItem {
+    key: string;
+    commentNotifId?: string;
+    photoDocumentId: string;
+    title: string;
+    authorName: string;
+    authorAvatar: string;
+    messageKind: 'photo' | 'comment_on_photo' | 'reply_to_comment';
+    createdAt: string;
+  }
+
+  interface FollowingPhotoPayload {
+    documentId: string;
+    title: string;
+    createdAt: string;
+    author?: {
+      username?: string;
+      avatar?: {
+        url?: string;
+      } | null;
+    } | null;
+  }
+
+  interface CommentNotifPayload {
+    documentId: string;
+    type: 'comment_on_photo' | 'reply_to_comment';
+    createdAt: string;
+    sender?: {
+      username?: string;
+      avatarUrl?: string | null;
+    } | null;
+    photo?: {
+      documentId: string;
+      title: string;
+    } | null;
+  }
+
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  let notifications: DashboardNotificationItem[] = [];
   let dismissedIds: string[] = [];
   try {
     const stored = localStorage.getItem("dismissed_sizzles");
-    if (stored) dismissedIds = JSON.parse(stored);
-  } catch(e) {}
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        dismissedIds = parsed.filter((v): v is string => typeof v === "string");
+      }
+    }
+  } catch {
+    // Ignore invalid storage
+  }
 
   const MAX_NOTIFICATIONS = 6;
   const POLLING_INTERVAL = 120000; // 2 minutes
@@ -732,7 +784,7 @@ const resolveImageUrl = (url: string | undefined | null) => {
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffMins < 60) return `${Math.max(0, diffMins)}m ago`;
     if (diffHours < 24) return `${diffHours}h ago`;
     return `${diffDays}d ago`;
   };
@@ -749,33 +801,52 @@ const resolveImageUrl = (url: string | undefined | null) => {
     }
 
     feedEl.style.display = "block";
-    listEl.innerHTML = notifications.map(notif => `
-      <div class="notification-item" data-id="${notif.documentId}">
-        <a href="/photo/${notif.documentId}" class="notif-link">
-          <img src="${notif.authorAvatar}" class="notif-avatar" alt="${notif.authorName}" />
+    listEl.innerHTML = notifications.map(notif => {
+      const safeAuthor = escapeHtml(notif.authorName);
+      const safeTitle = escapeHtml(notif.title);
+      const safeAvatar = escapeHtml(notif.authorAvatar);
+      const safePhotoId = encodeURIComponent(notif.photoDocumentId);
+      const actionCopy =
+        notif.messageKind === "reply_to_comment"
+          ? `replied to your comment on <strong>${safeTitle}</strong>!`
+          : notif.messageKind === "comment_on_photo"
+            ? `commented on <strong>${safeTitle}</strong>!`
+            : `tossed <strong>${safeTitle}</strong> into the fryer!`;
+
+      return `
+      <div class="notification-item" data-key="${escapeHtml(notif.key)}" data-comment-id="${escapeHtml(notif.commentNotifId || "")}">
+        <a href="/photo/${safePhotoId}" class="notif-link">
+          <img src="${safeAvatar}" class="notif-avatar" alt="${safeAuthor}" />
           <div class="notif-content">
-            <span class="notif-text"><strong>${notif.authorName}</strong> tossed <strong>${notif.title}</strong> into the fryer!</span>
+            <span class="notif-text"><strong>${safeAuthor}</strong> ${actionCopy}</span>
             <span class="notif-meta">${formatTime(notif.createdAt)}</span>
           </div>
         </a>
         <button class="notif-dismiss" title="Dismiss">×</button>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
-    // Add dismiss listeners
     listEl.querySelectorAll(".notif-dismiss").forEach(btn => {
       btn.addEventListener("click", (e) => {
         const item = (e.currentTarget as HTMLElement).closest(".notification-item") as HTMLElement;
-        const id = item.dataset.id;
-        if (id) {
-          dismissedIds.push(id);
+        const key = item.dataset.key;
+        const commentId = item.dataset.commentId;
+        if (key) {
+          dismissedIds.push(key);
           try {
-            // Keep localStorage from growing too large
             if (dismissedIds.length > 50) dismissedIds = dismissedIds.slice(-50);
             localStorage.setItem("dismissed_sizzles", JSON.stringify(dismissedIds));
-          } catch(e) {}
+          } catch {
+            // Ignore storage quota errors
+          }
         }
-        notifications = notifications.filter(n => n.documentId !== id);
+        if (commentId) {
+          fetch(`/api/mark-notification-read?id=${encodeURIComponent(commentId)}`, {
+            method: "POST",
+          }).catch(() => {});
+        }
+        notifications = notifications.filter(n => n.key !== key);
         renderNotifications();
       });
     });
@@ -783,30 +854,57 @@ const resolveImageUrl = (url: string | undefined | null) => {
 
   const pollNotifications = async () => {
     try {
-      const res = await fetch("/api/notifications");
-      if (!res.ok) return;
-      const { data } = await res.json();
-      
-      if (!data || data.length === 0) return;
+      const [photoRes, commentRes] = await Promise.all([
+        fetch("/api/notifications"),
+        fetch("/api/comment-notifications"),
+      ]);
 
-      const strapiUrl = "http://localhost:1337"; // Fallback for client-side if needed
+      const collected: DashboardNotificationItem[] = [];
 
-      const newItems = data.map((photo: any) => ({
-        documentId: photo.documentId,
-        title: photo.title,
-        authorName: photo.author?.username || "An artist",
-        authorAvatar: photo.author?.avatar?.url 
-          ? (photo.author.avatar.url.startsWith("http") ? photo.author.avatar.url : `${strapiUrl}${photo.author.avatar.url}`)
-          : "/favicon.png",
-        createdAt: photo.createdAt
-      }));
+      if (commentRes.ok) {
+        const commentJson = (await commentRes.json()) as { data?: CommentNotifPayload[] };
+        for (const item of commentJson.data || []) {
+          if (!item.photo?.documentId) continue;
+          collected.push({
+            key: `comment_${item.documentId}`,
+            commentNotifId: item.documentId,
+            photoDocumentId: item.photo.documentId,
+            title: item.photo.title,
+            authorName: item.sender?.username || "Someone",
+            authorAvatar: item.sender?.avatarUrl || "/favicon.png",
+            messageKind: item.type,
+            createdAt: item.createdAt,
+          });
+        }
+      }
 
-      // Merge and unique by documentId, keeping newest, and filter out dismissed
-      const seenIds = new Set(notifications.map(n => n.documentId));
-      const freshItems = newItems.filter((n: any) => !seenIds.has(n.documentId) && !dismissedIds.includes(n.documentId));
+      if (photoRes.ok) {
+        const photoJson = (await photoRes.json()) as { data?: FollowingPhotoPayload[] };
+        for (const photo of photoJson.data || []) {
+          collected.push({
+            key: `photo_${photo.documentId}`,
+            photoDocumentId: photo.documentId,
+            title: photo.title,
+            authorName: photo.author?.username || "An artist",
+            authorAvatar: photo.author?.avatar?.url || "/favicon.png",
+            messageKind: "photo",
+            createdAt: photo.createdAt,
+          });
+        }
+      }
+
+      const seenKeys = new Set(notifications.map(n => n.key));
+      const freshItems = collected.filter(
+        n =>
+          !seenKeys.has(n.key) &&
+          !dismissedIds.includes(n.key) &&
+          !dismissedIds.includes(n.photoDocumentId)
+      );
 
       if (freshItems.length > 0) {
-        notifications = [...freshItems, ...notifications].slice(0, MAX_NOTIFICATIONS);
+        notifications = [...freshItems, ...notifications]
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, MAX_NOTIFICATIONS);
         renderNotifications();
       }
     } catch (err) {
