@@ -1,31 +1,49 @@
 import { Context } from 'koa';
 
+interface StateUser {
+  id: number;
+  documentId: string;
+}
+
 interface StrapiUserStats {
   id: number;
   documentId: string;
-  classic_munch_given_total: number;
-  cheddar_munch_balance: number;
-  last_classic_munch_at: string;
+  classic_munch_given_total?: number | null;
+  cheddar_munch_balance?: number | null;
+  last_classic_munch_at?: string | null;
 }
 
 interface StrapiPhotoStats {
   id: number;
   documentId: string;
-  classic_munch_count: number;
-  cheddar_munch_count: number;
+  classic_munch_count?: number | null;
+  cheddar_munch_count?: number | null;
+}
+
+interface GiveRequestPayload {
+  photoId?: string;
+  type?: string;
+}
+
+interface GiveRequestBody extends GiveRequestPayload {
+  data?: GiveRequestPayload;
+}
+
+interface StrapiDomainError extends Error {
+  status?: number;
 }
 
 export default {
   async give(ctx: Context) {
     try {
-      const user = ctx.state.user as { id: number; documentId: string } | undefined;
+      const user = ctx.state.user as StateUser | undefined;
       if (!user) {
         return ctx.unauthorized('You must be logged in.');
       }
 
-      const body = (ctx.request.body as { data?: { photoId?: string; type?: string } }) || {};
-      const data = body.data || body;
-      const { photoId, type } = data as { photoId?: string; type?: string };
+      const body = (ctx.request.body as GiveRequestBody | undefined) ?? {};
+      const payload: GiveRequestPayload = body.data ?? body;
+      const { photoId, type } = payload;
 
       if (!photoId || !type) {
         return ctx.badRequest('photoId and type are required.');
@@ -35,55 +53,63 @@ export default {
         return ctx.badRequest('type must be classic or cheddar.');
       }
 
-      // Fetch the full user using Document Service to ensure consistency
-      const fullUser = (await strapi.documents('plugin::users-permissions.user').findOne({
-        documentId: user.documentId,
-      })) as unknown as StrapiUserStats | null;
+      const outcome = await strapi.db.transaction(async () => {
+        const fullUser = (await strapi.documents('plugin::users-permissions.user').findOne({
+          documentId: user.documentId,
+        })) as StrapiUserStats | null;
 
-      if (!fullUser) {
+        if (!fullUser) {
+          return null;
+        }
+
+        await strapi.documents('api::reaction.reaction').create({
+          data: {
+            user: fullUser.documentId,
+            photo: photoId,
+            type,
+          },
+          status: 'published',
+        });
+
+        const updatedUser = (await strapi.documents('plugin::users-permissions.user').findOne({
+          documentId: fullUser.documentId,
+        })) as StrapiUserStats | null;
+
+        const updatedPhoto = (await strapi.documents('api::photo.photo').findOne({
+          documentId: photoId,
+        })) as StrapiPhotoStats | null;
+
+        return { updatedUser, updatedPhoto };
+      });
+
+      if (!outcome) {
         return ctx.notFound('User not found.');
       }
 
-      const userDocId = fullUser.documentId;
-      console.log('Creating reaction...');
-      // Create reaction record using Document Service
-      await strapi.documents('api::reaction.reaction').create({
-        data: {
-          user: userDocId,
-          photo: photoId,
-          type: type,
-          status: 'published' // Strapi 5 specific status for draft/publish
-        },
-      });
-
-      // Refetch user and photo to return updated stats
-      const updatedUser = (await strapi.documents('plugin::users-permissions.user').findOne({
-        documentId: fullUser.documentId,
-      })) as unknown as StrapiUserStats;
-      
-      const updatedPhoto = (await strapi.documents('api::photo.photo').findOne({
-        documentId: photoId,
-      })) as unknown as StrapiPhotoStats;
-
-      return ctx.send({ 
-        message: 'Success', 
-        type, 
+      return ctx.send({
+        message: 'Success',
+        type,
         user: {
-            classic_munch_given_total: updatedUser.classic_munch_given_total,
-            cheddar_munch_balance: updatedUser.cheddar_munch_balance,
-            last_classic_munch_at: updatedUser.last_classic_munch_at
+          classic_munch_given_total: outcome.updatedUser?.classic_munch_given_total || 0,
+          cheddar_munch_balance: outcome.updatedUser?.cheddar_munch_balance || 0,
+          last_classic_munch_at: outcome.updatedUser?.last_classic_munch_at || null,
         },
         photo: {
-            classic_munch_count: updatedPhoto.classic_munch_count,
-            cheddar_munch_count: updatedPhoto.cheddar_munch_count
-        }
+          classic_munch_count: outcome.updatedPhoto?.classic_munch_count || 0,
+          cheddar_munch_count: outcome.updatedPhoto?.cheddar_munch_count || 0,
+        },
       });
-    } catch (err: any) {
-      if (err.name === 'ApplicationError' || err.name === 'ForbiddenError' || err.status === 403) {
-          return ctx.badRequest(err.message);
+    } catch (err) {
+      const domainErr = err as StrapiDomainError;
+      if (
+        domainErr?.name === 'ApplicationError' ||
+        domainErr?.name === 'ForbiddenError' ||
+        domainErr?.status === 403
+      ) {
+        return ctx.badRequest(domainErr.message);
       }
-      console.error('Error giving chip:', err);
+      strapi.log.error('Error giving chip:', err);
       return ctx.internalServerError('Internal server error.');
     }
-  }
+  },
 };
