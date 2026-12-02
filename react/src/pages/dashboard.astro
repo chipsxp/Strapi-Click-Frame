@@ -545,18 +545,21 @@ const resolveImageUrl = (url: string | undefined | null) => {
     const avatarFile = formData.get("avatar") as File;
     const submitBtn = profileForm.querySelector('button[type="submit"]') as HTMLButtonElement;
 
+    const toastId = toast.loading("Updating profile...");
     try {
       if (submitBtn) submitBtn.disabled = true;
-      const toastId = toast.loading("Updating profile...");
-      let avatarId = null;
+      let avatarId: number | null = null;
 
       if (avatarFile && avatarFile.size > 0) {
         const uploadData = new FormData();
         uploadData.append("files", avatarFile);
         const uploadRes = await fetch("/api/upload", { method: "POST", body: uploadData });
-        if (!uploadRes.ok) throw new Error("Avatar upload failed");
+        if (!uploadRes.ok) {
+          const uploadErr = await uploadRes.json().catch(() => ({})) as { error?: string };
+          throw new Error(uploadErr.error || `Avatar upload failed (${uploadRes.status})`);
+        }
         const uploadedFiles = await uploadRes.json() as { id: number }[];
-        avatarId = uploadedFiles[0].id;
+        avatarId = uploadedFiles[0]?.id ?? null;
       }
 
       const updateRes = await fetch("/api/update-profile", {
@@ -577,9 +580,9 @@ const resolveImageUrl = (url: string | undefined | null) => {
         const err = await updateRes.json() as { error?: string };
         throw new Error(err.error || "Unknown error");
       }
-    } catch (err: unknown) {
+    } catch (err) {
       const message = err instanceof Error ? err.message : "Network error";
-      toast.error("Failed to update profile: " + message);
+      toast.error("Failed to update profile: " + message, { id: toastId });
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -592,12 +595,15 @@ const resolveImageUrl = (url: string | undefined | null) => {
     const formData = new FormData(uploadForm);
     const submitBtn = uploadForm.querySelector('button[type="submit"]') as HTMLButtonElement;
 
+    const toastId = toast.loading("Frying photo...");
     try {
       if (submitBtn) submitBtn.disabled = true;
-      const toastId = toast.loading("Frying photo...");
 
       const uploadRes = await fetch("/api/upload", { method: "POST", body: formData });
-      if (!uploadRes.ok) throw new Error("Upload failed");
+      if (!uploadRes.ok) {
+        const uploadErr = await uploadRes.json().catch(() => ({})) as { error?: string };
+        throw new Error(uploadErr.error || `Upload failed (${uploadRes.status})`);
+      }
       const uploadedFiles = await uploadRes.json() as { id: number }[];
       const fileId = uploadedFiles[0].id;
 
@@ -618,9 +624,9 @@ const resolveImageUrl = (url: string | undefined | null) => {
       } else {
         throw new Error("Failed to save metadata");
       }
-    } catch (err: unknown) {
+    } catch (err) {
       const message = err instanceof Error ? err.message : "Network error";
-      toast.error("Something went wrong during upload: " + message);
+      toast.error("Something went wrong during upload: " + message, { id: toastId });
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }

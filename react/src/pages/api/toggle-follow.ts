@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { invalidateCachedSession } from '../../lib/session-cache';
 
 interface ToggleFollowRequest {
   targetUserDocumentId: string;
@@ -40,6 +41,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       );
     }
 
+    invalidateCachedSession(jwt);
     return new Response(JSON.stringify(data), { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Internal server error';

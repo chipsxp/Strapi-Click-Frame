@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { invalidateCachedSession } from '../../lib/session-cache';
 
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const jwt = cookies.get('strapi_jwt')?.value;
@@ -38,6 +39,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       });
     }
 
+    invalidateCachedSession(jwt);
     return new Response(JSON.stringify(data), { status: 200 });
   } catch (error) {
     console.error('Update profile error:', error);

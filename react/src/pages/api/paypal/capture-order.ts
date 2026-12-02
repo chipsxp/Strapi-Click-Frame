@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { invalidateCachedSession } from '../../../lib/session-cache';
 
 interface CaptureOrderRequest {
   orderID?: string;
@@ -28,6 +29,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       body: JSON.stringify(body),
     });
 
+    if (response.ok) {
+      invalidateCachedSession(jwt);
+    }
     const data = await response.json();
     return new Response(JSON.stringify(data), {
       status: response.status,
