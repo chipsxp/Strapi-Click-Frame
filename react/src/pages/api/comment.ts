@@ -1,5 +1,12 @@
 import type { APIRoute } from 'astro';
 
+interface CommentPayload {
+  photo: { connect: string[] };
+  author: { connect: Array<string | number> };
+  content: string;
+  parent?: { connect: string[] };
+}
+
 export const POST: APIRoute = async ({ request, cookies }) => {
   const jwt = cookies.get('strapi_jwt')?.value;
 
@@ -27,7 +34,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       return new Response(JSON.stringify({ error: 'User session invalid' }), { status: 401 });
     }
 
-    const commentData: any = {
+    const commentData: CommentPayload = {
       photo: { connect: [photoId] },
       author: { connect: [user.documentId || user.id] },
       content: content,
@@ -58,8 +65,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     return new Response(JSON.stringify(data), { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Comment API exception:', error);
-    return new Response(JSON.stringify({ error: error.message || 'Internal server error' }), { status: 500 });
+    const message = error instanceof Error ? error.message : 'Internal server error';
+    return new Response(JSON.stringify({ error: message }), { status: 500 });
   }
 };

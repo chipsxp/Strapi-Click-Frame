@@ -37,12 +37,62 @@ export default {
     };
 
     try {
+      // Bootstrap only ADDS grants, so stale rows from older releases must be revoked
+      // explicitly (C1, C4, L3, L4). Idempotent: deleting nothing is a no-op.
+      const revokeStale: Array<{ roleType: string; actions: string[] }> = [
+        {
+          roleType: 'public',
+          actions: [
+            'api::donation.donation.create',
+            'api::reaction.reaction.find',
+            'api::reaction.reaction.findOne',
+            'plugin::upload.api.upload',
+            'plugin::upload.content-api.upload',
+          ],
+        },
+        {
+          roleType: 'authenticated',
+          actions: [
+            'plugin::users-permissions.user.update',
+            'plugin::upload.api.upload',
+            'api::reaction.reaction.find',
+            'api::reaction.reaction.findOne',
+            'api::donation.donation.create',
+          ],
+        },
+        {
+          roleType: 'editor',
+          actions: [
+            'plugin::users-permissions.user.update',
+            'plugin::upload.api.upload',
+            'api::reaction.reaction.find',
+            'api::reaction.reaction.findOne',
+            'api::donation.donation.create',
+          ],
+        },
+      ];
+
+      for (const { roleType, actions } of revokeStale) {
+        const role = await strapi.query('plugin::users-permissions.role').findOne({
+          where: { type: roleType },
+        });
+        if (!role) continue;
+        for (const action of actions) {
+          const removed = await strapi.query('plugin::users-permissions.permission').deleteMany({
+            where: { action, role: role.id },
+          });
+          if (removed?.count) {
+            console.log(`🔒 Revoked stale grant ${action} from ${roleType}`);
+          }
+        }
+      }
+
       const publicRole = await strapi.query('plugin::users-permissions.role').findOne({
         where: { type: 'public' },
       });
 
       if (publicRole) {
-        const controllers = ['photo', 'category', 'tag', 'reaction', 'comment', 'global', 'about', 'community-stat'];
+        const controllers = ['photo', 'category', 'tag', 'comment', 'global', 'about', 'community-stat'];
         const publicPermissionsToCreate = [];
 
         for (const controller of controllers) {
