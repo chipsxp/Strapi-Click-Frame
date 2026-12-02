@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import type { StrapiUser } from '../../types/strapi';
 
 interface LoginRequest {
   identifier?: string;
@@ -7,7 +8,7 @@ interface LoginRequest {
 
 interface StrapiLoginResponse {
   jwt: string;
-  user: any; // user object structure varies, but we mainly care about JWT here
+  user: StrapiUser;
   error?: {
     message?: string;
   };

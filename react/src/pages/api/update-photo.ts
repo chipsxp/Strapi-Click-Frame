@@ -62,7 +62,7 @@ export const PUT: APIRoute = async ({ request, cookies, locals }) => {
         const catSearchRes = await fetch(`${strapiUrl}/api/categories?filters[slug][$eq]=${slug}`, {
           headers: { Authorization: `Bearer ${jwt}` },
         });
-        const catSearchData = await catSearchRes.json() as { data: any[] };
+        const catSearchData = await catSearchRes.json() as { data?: Array<{ documentId: string }> };
 
         if (catSearchData.data && catSearchData.data.length > 0) {
           categoryDocIds.push(catSearchData.data[0].documentId);

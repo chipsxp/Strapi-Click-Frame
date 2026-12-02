@@ -101,7 +101,7 @@ export default function Navbar({ user }: Props) {
     };
   }, [user]);
 
-  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSearch = (e: { preventDefault: () => void }) => {
     e.preventDefault();
     if (query.trim()) {
       window.location.href = `/search?q=${encodeURIComponent(query.trim())}`;

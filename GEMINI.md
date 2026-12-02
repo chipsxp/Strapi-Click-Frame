@@ -1,77 +1,35 @@
-# Gemini Instructions — Strapi-Click-Frame
+# Project Instructions — Strapi-Click-Frame (Photorium)
 
-## 🚀 MANDATORY: Before Starting Work
-**Every agent session MUST begin by reading the files in `docs/project_notes/`.** These files contain the ground truth for architecture, decisions, and current state. Never proceed with coding without confirming the latest technical requirements from `key_facts.md` and `decisions.md`.
+## Before Starting Work
+Read `docs/project_notes/` (local-only, gitignored): `key_facts.md`, `decisions.md`, `bugs.md`, `issues.md`. They hold the ground truth for architecture and current state. Update them after completing work.
 
-## Project Memory
+## Layout
+Two-project monorepo (no root `package.json`):
 
-This project maintains institutional knowledge in `docs/project_notes/`. Always read these files before proposing changes or solutions.
+| Project | Dir | Stack | Local URL | Production |
+|---|---|---|---|---|
+| Backend | `photorium/` | Strapi 5.46 (SQLite local, Postgres on Railway) | http://localhost:1337 | https://strapi.chipncheddar.com |
+| Frontend | `react/` | Astro 6 SSR (`@astrojs/node`) + React islands | http://localhost:4321 | https://chipncheddar.com |
 
-| File | Contents |
-|---|---|
-| `docs/project_notes/bugs.md` | Known bugs with root causes, solutions, and prevention notes |
-| `docs/project_notes/decisions.md` | Architectural Decision Records (ADRs) |
-| `docs/project_notes/key_facts.md` | Versions, ports, REST endpoints, env vars, critical file map |
-| `docs/project_notes/issues.md` | Work log of completed tasks |
-
-### Protocols
-
-- Search `bugs.md` before proposing a fix for any error
-- Check `decisions.md` before recommending an architectural approach
-- Update the appropriate memory file after completing work
-- Check `key_facts.md` before assuming default values for config, ports, or package versions
-
----
-
-## Project Overview
-
-**Type**: Two-project monorepo
-
-| Project | Location | Tech | URL |
-|---|---|---|---|
-| Backend | `/` (root) | Strapi 5, SQLite | `http://localhost:1337` |
-| Frontend | `react/` | Astro 6 | `http://localhost:4321` |
-
-## Critical Known Issues
-
-### Strapi Single Types Require a Custom Loader
-`about` and `global` are Strapi single types. They must use the `strapiSingleLoader` function defined in `react/src/content.config.ts`. Do NOT use `strapiLoader()` for them — it pluralizes the endpoint and causes a 404.
-
-### `strapi-community-astro-loader` Version
-Must be v4.0.0+ (installed in root `package.json`). v2 causes TypeScript errors with Astro 6.
-
-### `baseURL` Must Include `/api`
-```typescript
-clientConfig: { baseURL: `${strapiUrl}/api` }
-```
-The env var `STRAPI_URL=http://localhost:1337` does not include `/api`.
-
-### `categories` Needs Explicit Plural
-```typescript
-strapiLoader({ contentType: "category", pluralContentType: "categories", ... })
-```
-
-### `env.d.ts` Must Exist
-`react/src/env.d.ts` must contain `/// <reference types="astro/client" />` or TypeScript cannot resolve `astro:content`.
+Hosting: Railway project `strapi-photorium` (services `Strapi`, `Chipncheddar`, `Postgres`), auto-deploy from `main`. Media: ImageKit. Email: nodemailer (from/reply-to `support@chipncheddar.com`). PayPal stays in sandbox until E2E sign-off; credentials live only in Railway/local `.env`, never in the repo.
 
 ## Commands
-
 ```bash
-# From repo root
-npm run dev           # Strapi backend with autoreload
-npm run seed:example  # Import example data into Strapi
-
-# From react/
-npm run dev           # Astro dev server
-npm run build         # Build static site
+cd photorium && npm run dev      # Strapi with autoreload
+cd photorium && npm run build    # strapi build (includes TS check)
+cd react && npm run dev          # Astro dev server
+cd react && npx astro check && npm run build
 ```
 
-## Content Types
+## Domain model
+`photo`, `reaction` (classic/cheddar munches), `comment` (1 reply max), `category` ("flavors"), `donation`, `notification`, `tag`, `profile-config`/`global`/`about` (single types), extended `user` (follows, munch counters). Custom APIs: `user-ext` (self-scoped profile/follow), `donation.record`, `donations/paypal/*`, `notifications/mine`, `reactions/give`, `categories/:id/merge` (editor only), `community-stats`.
 
-| Type | Kind | REST Endpoint | Loader |
-|---|---|---|---|
-| `article` | Collection | `/api/articles` | `strapiLoader` |
-| `author` | Collection | `/api/authors` | `strapiLoader` |
-| `category` | Collection | `/api/categories` | `strapiLoader` (needs `pluralContentType`) |
-| `about` | Single | `/api/about` | `strapiSingleLoader` |
-| `global` | Single | `/api/global` | `strapiSingleLoader` |
+## Key conventions
+- **Security**: never grant `user.update`, public `donation.create`, or upload admin actions. `global::force-author` owns `author`/`user` on create. `email`, `real_name`, `special_date` are private. Bootstrap (`photorium/src/index.ts`) both grants and revokes stale permissions.
+- **Strapi 5 plugin extensions**: controllers/services are factories — wrap the factory, never assign methods on it (see `strapi-server.ts`).
+- **No `/api/users/me?populate=...`** from clients; `me` is enriched server-side.
+- **Populate syntax**: never mix `populate=*` with nested populate; prefer object syntax in Document Service calls.
+- **Atomic economy**: munch/view counters use `strapi.db.transaction()` and SQL increments.
+- **Strict TS**: no `any`, no `unknown` annotations, no `as unknown as`.
+- **Client code** never hardcodes backend URLs; use same-origin Astro API routes or `PUBLIC_STRAPI_URL`.
+- Do not edit `dist/`, `.tmp/`, `node_modules/`. `/docs/` is local-only.

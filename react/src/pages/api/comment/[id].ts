@@ -12,7 +12,7 @@ export const DELETE: APIRoute = async ({ params, cookies }) => {
     const strapiUrl = import.meta.env.STRAPI_URL || 'http://localhost:1337';
 
     // Verify if the user is an Editor or Admin
-    const userRes = await fetch(`${strapiUrl}/api/users/me?populate=role`, {
+    const userRes = await fetch(`${strapiUrl}/api/users/me`, {
       headers: { Authorization: `Bearer ${jwt}` },
     });
     const user = await userRes.json();
@@ -39,7 +39,8 @@ export const DELETE: APIRoute = async ({ params, cookies }) => {
     }
 
     return new Response(JSON.stringify({ message: 'Comment deleted successfully' }), { status: 200 });
-  } catch (error: any) {
-    return new Response(JSON.stringify({ error: error.message || 'Internal server error' }), { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Internal server error';
+    return new Response(JSON.stringify({ error: message }), { status: 500 });
   }
 };

@@ -324,8 +324,8 @@ const resolveImageUrl = (url: string | undefined | null) => {
       const err = await res.json();
       throw new Error(err.error || 'Failed to update follow status');
     }
-  } catch (err: any) {
-    toast.error(err.message, { id: toastId });
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Failed to update follow status', { id: toastId });
   } finally {
     followBtn.removeAttribute('disabled');
   }

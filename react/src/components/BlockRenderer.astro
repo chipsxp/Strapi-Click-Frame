@@ -2,8 +2,21 @@
 // BlockRenderer.astro
 // Skeleton for rendering Strapi dynamic blocks
 
+interface BlockFile {
+  url: string;
+  alternativeText?: string;
+}
+
+interface StrapiBlock {
+  __component: string;
+  body?: string;
+  title?: string;
+  file?: BlockFile;
+  files?: BlockFile[];
+}
+
 export interface Props {
-  blocks: any[];
+  blocks: StrapiBlock[];
 }
 
 const { blocks } = Astro.props;
@@ -21,7 +34,7 @@ const { blocks } = Astro.props;
       case 'shared.slider':
         return (
           <div class="slider">
-            {block.files?.map((file: any) => (
+            {block.files?.map((file) => (
               <img src={file.url} alt={file.alternativeText || ''} />
             ))}
           </div>
