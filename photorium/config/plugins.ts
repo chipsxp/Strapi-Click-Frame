@@ -28,16 +28,17 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
     config: {
       provider: 'nodemailer',
       providerOptions: {
-        host: env('SMTP_HOST', 'localhost'),
-        port: env.int('SMTP_PORT', 587),
+        host: env('SMTP_HOST', 'smtp.mx.cloudflare.net'),
+        port: env.int('SMTP_PORT', 465),
+        secure: env.bool('SMTP_SECURE', env.int('SMTP_PORT', 465) === 465),
         auth: {
-          user: env('SMTP_USERNAME'),
+          user: env('SMTP_USERNAME', 'api_token'),
           pass: env('SMTP_PASSWORD'),
         },
       },
       settings: {
-        defaultFrom: env('SMTP_FROM', 'noreply@photorium.com'),
-        defaultReplyTo: env('SMTP_REPLYTO', 'noreply@photorium.com'),
+        defaultFrom: env('SMTP_FROM', 'support@chipncheddar.com'),
+        defaultReplyTo: env('SMTP_REPLYTO', 'support@chipncheddar.com'),
       },
     },
   },
