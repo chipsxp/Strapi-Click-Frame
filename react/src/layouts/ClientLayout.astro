@@ -1,38 +1,23 @@
 ---
 import { Toaster } from "react-hot-toast";
 import Navbar from "../components/Navbar";
-import type { StrapiGlobal } from "../types/strapi";
+import { fetchCachedGlobal } from "../lib/strapi-cache";
+import { resolvePublicMediaUrl } from "../lib/imagekit";
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
   canonicalURL?: string;
+  lcpImageUrl?: string;
+  lcpImageSrcSet?: string;
+  lcpImageSizes?: string;
 }
 
 const strapiUrl = import.meta.env.STRAPI_URL || "http://127.0.0.1:1337";
 
-// Fetch Global SEO settings
-let globalData: StrapiGlobal | null = null;
-try {
-  // Strapi 5.4 robust population
-  const fetchUrl = `${strapiUrl}/api/global?populate[defaultSeo][populate][shareImage]=true&populate[favicon]=true`;
-  const globalRes = await fetch(fetchUrl);
-
-  if (globalRes.ok) {
-    const json = await globalRes.json();
-    globalData = json.data?.attributes || json.data;
-  } else {
-    // Ultimate fallback
-    const fallbackRes = await fetch(`${strapiUrl}/api/global?populate=*`);
-    if (fallbackRes.ok) {
-      const json = await fallbackRes.json();
-      globalData = json.data?.attributes || json.data;
-    }
-  }
-} catch (error) {
-  console.error("[SEO] Error fetching global SEO data:", error);
-}
+// Fetch Global SEO settings (5-minute TTL + stampede-protected SSR cache)
+const globalData = await fetchCachedGlobal(strapiUrl);
 
 const {
   title,
@@ -41,18 +26,15 @@ const {
     "Photorium - The dynamic community for digital artists.",
   image = globalData?.defaultSeo?.shareImage?.url || "/favicon.svg",
   canonicalURL = Astro.url.href,
+  lcpImageUrl,
+  lcpImageSrcSet,
+  lcpImageSizes,
 } = Astro.props;
 
 const siteName = globalData?.siteName || "Photorium";
 const finalTitle = title ? `${title} | ${siteName}` : siteName;
 
-// Resilient Favicon Path for Strapi 5.4
-const faviconPath = globalData?.favicon?.url;
-const faviconUrl = faviconPath
-  ? faviconPath.startsWith("http")
-    ? faviconPath
-    : `${strapiUrl}${faviconPath}`
-  : "/favicon.svg";
+const faviconUrl = resolvePublicMediaUrl(globalData?.favicon?.url, "/favicon.svg");
 
 // Better Mime Type detection
 let faviconType = globalData?.favicon?.mime;
@@ -62,7 +44,10 @@ if (!faviconType) {
   else faviconType = "image/svg+xml";
 }
 
-const shareImageUrl = image.startsWith("http") ? image : `${strapiUrl}${image}`;
+const resolvedShareImage = resolvePublicMediaUrl(image, "/favicon.svg");
+const shareImageUrl = resolvedShareImage.startsWith("http")
+  ? resolvedShareImage
+  : new URL(resolvedShareImage, Astro.site || Astro.url.origin).toString();
 
 const user = Astro.locals.user;
 ---
@@ -72,6 +57,19 @@ const user = Astro.locals.user;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <link rel="preconnect" href="https://ik.imagekit.io" crossorigin />
+    {
+      lcpImageUrl && (
+        <link
+          rel="preload"
+          as="image"
+          href={lcpImageUrl}
+          imagesrcset={lcpImageSrcSet}
+          imagesizes={lcpImageSizes}
+          fetchpriority="high"
+        />
+      )
+    }
 
     <!-- Primary Meta Tags -->
     <title>{finalTitle}</title>
@@ -109,7 +107,7 @@ const user = Astro.locals.user;
   </head>
   <body>
     <Navbar client:load user={user} />
-    <Toaster client:load />
+    <Toaster client:idle />
     <main>
       <slot />
     </main>

@@ -2,7 +2,17 @@
 import ClientLayout from '../layouts/ClientLayout.astro';
 import ProfileHeader from '../components/ProfileHeader';
 import PhotoGrid from '../components/PhotoGrid';
-import type { StrapiPhoto, StrapiUser, StrapiCategory, StrapiProfileConfig, StrapiCommunityStats } from '../types/strapi';
+import type { StrapiPhoto } from '../types/strapi';
+import {
+  fetchCachedProfileConfig,
+  fetchCachedTopCategories,
+  fetchCommunityStats,
+} from '../lib/strapi-cache';
+import {
+  buildImageKitSrcSet,
+  resolvePublicMediaUrl,
+  transformImageKitUrl,
+} from '../lib/imagekit';
 
 const { user: currentUser, token } = Astro.locals;
 
@@ -10,11 +20,13 @@ const { user: currentUser, token } = Astro.locals;
 const categoryParam = Astro.url.searchParams.get('category');
 const feedParam = Astro.url.searchParams.get('feed') || 'discovery';
 
-// Fetch Photos dynamically from Strapi
 const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 const params = new URLSearchParams();
-params.append('populate', '*');
+params.append('populate[0]', 'image');
+params.append('populate[1]', 'author');
+params.append('populate[2]', 'categories');
 params.append('sort', 'createdAt:desc');
+params.append('pagination[pageSize]', '24');
 
 if (categoryParam) {
   params.append('filters[categories][slug][$eq]', categoryParam);
@@ -22,14 +34,10 @@ if (categoryParam) {
 
 let skipPhotoFetch = false;
 
-// Apply Following Feed filter if active (without sentinel IDs)
+// Reuse `currentUser.following` already populated by `middleware.ts` (zero extra `/api/users/me` round-trip)
 if (feedParam === 'following' && currentUser) {
-  const meRes = await fetch(`${strapiUrl}/api/users/me`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  const meData: StrapiUser = await meRes.json();
-  const followingIds = meData.following?.map((u) => u.id) || [];
-  
+  const followingIds = currentUser.following?.map((u) => u.id) || [];
+
   if (followingIds.length > 0) {
     followingIds.forEach((id: number, index: number) => {
       params.append(`filters[author][id][$in][${index}]`, id.toString());
@@ -39,62 +47,55 @@ if (feedParam === 'following' && currentUser) {
   }
 }
 
-let photos: StrapiPhoto[] = [];
-if (!skipPhotoFetch) {
-  const photosRes = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
-  const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
-  photos = photosJson.data || [];
-}
-
-// Fetch Top 10 Recent Categories directly to ensure the bar is "spicy" even with few photos
-const categoriesRes = await fetch(`${strapiUrl}/api/categories?sort=createdAt:desc&pagination[pageSize]=10`);
-const categoriesJson = (await categoriesRes.json()) as { data?: StrapiCategory[] };
-const topCategories: StrapiCategory[] = categoriesJson.data || [];
-
-// Fetch Profile Config for header visuals
-let profileConfig: StrapiProfileConfig | undefined;
-try {
-  const configRes = await fetch(`${strapiUrl}/api/profile-config?populate=cover_images`);
-  if (configRes.ok) {
-    const configJson = await configRes.json();
-    profileConfig = configJson.data;
-    console.log('[Header] Successfully fetched profile config');
-  } else {
-    console.warn(`[Header] Failed to fetch profile config: ${configRes.status}`);
+const fetchPhotos = async (): Promise<StrapiPhoto[]> => {
+  if (skipPhotoFetch) return [];
+  try {
+    const photosRes = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
+    if (!photosRes.ok) return [];
+    const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
+    return photosJson.data || [];
+  } catch (error) {
+    console.error('[Feed] Error fetching photos:', error);
+    return [];
   }
-} catch (error) {
-  console.error('[Header] Error fetching profile config:', error);
-}
+};
 
-// Fetch REAL counts for the community from the Hub API
-let stats: StrapiCommunityStats | null = null;
-try {
-  const statsRes = await fetch(`${strapiUrl}/api/community-stats`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {}
-  });
-  if (statsRes.ok) {
-    stats = await statsRes.json();
-  }
-} catch (error) {
-  console.error('[Header] Error fetching community stats:', error);
-}
+// Execute all SSR data dependencies in parallel instead of a 4-step sequential waterfall
+const [photos, topCategories, profileConfig, stats] = await Promise.all([
+  fetchPhotos(),
+  fetchCachedTopCategories(strapiUrl),
+  fetchCachedProfileConfig(strapiUrl),
+  fetchCommunityStats(strapiUrl, token),
+]);
 
 const totalUsers = stats?.community.total_users || 0;
 const totalMunching = stats?.community.total_munching || 0;
 const totalPhotos = stats?.community.total_photos || 0;
 
 const coverImages = profileConfig?.cover_images?.map((img) => img.url) || [];
+const defaultCoverUrl =
+  'https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop';
+const rawHeroUrl =
+  coverImages.length > 0
+    ? resolvePublicMediaUrl(coverImages[0], defaultCoverUrl)
+    : defaultCoverUrl;
+const heroPreloadUrl = transformImageKitUrl(rawHeroUrl, 'w-1280,c-at_max,q-80,f-auto');
+const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600], 80);
 ---
 
-<ClientLayout title="Photorium Profile">
-	<ProfileHeader 
-		client:load 
-		photoCount={totalPhotos} 
-		userCount={totalUsers} 
-		munchingCount={totalMunching} 
+<ClientLayout
+  title="Photorium Profile"
+  lcpImageUrl={heroPreloadUrl}
+  lcpImageSrcSet={heroPreloadSrcSet}
+  lcpImageSizes="100vw"
+>
+  <ProfileHeader
+    photoCount={totalPhotos}
+    userCount={totalUsers}
+    munchingCount={totalMunching}
     coverImages={coverImages}
     currentPath={Astro.url.pathname}
-	/>
+  />
   
   <div class="feed-tabs-wrapper">
     <div class="feed-tabs">

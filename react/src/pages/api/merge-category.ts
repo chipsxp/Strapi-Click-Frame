@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { invalidateCategoriesCache } from '../../lib/strapi-cache';
 
 interface MergeCategoryRequest {
   sourceDocumentId: string;
@@ -56,8 +57,9 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       });
     }
 
+    invalidateCategoriesCache();
     return new Response(JSON.stringify(data), { status: 200 });
-  } catch (error: unknown) {
+  } catch (error) {
     const message = error instanceof Error ? error.message : 'Internal server error';
     console.error('Merge category error:', message);
     return new Response(JSON.stringify({ error: message }), { status: 500 });

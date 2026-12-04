@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { invalidateCategoriesCache } from '../../lib/strapi-cache';
 
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const jwt = cookies.get('strapi_jwt')?.value;
@@ -51,6 +52,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         const catCreateData = await catCreateRes.json();
         if (catCreateRes.ok) {
           categoryDocIds.push(catCreateData.data.documentId);
+          invalidateCategoriesCache();
         }
       }
     }

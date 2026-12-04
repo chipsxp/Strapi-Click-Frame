@@ -1,6 +1,13 @@
 ---
 import ClientLayout from '../../layouts/ClientLayout.astro';
 import type { StrapiPhoto, PublicArtistProfile } from '../../types/strapi';
+import {
+  buildImageKitSrcSet,
+  getMediaDimensions,
+  resolvePhotoImageUrl,
+  resolvePublicMediaUrl,
+  transformImageKitUrl,
+} from '../../lib/imagekit';
 
 const { username } = Astro.params;
 const { user: currentUser } = Astro.locals;
@@ -23,25 +30,34 @@ const isFollowing = currentUser ? currentUser.following?.some((u: { documentId?:
 const isSelf = currentUser?.documentId === artist.documentId;
 
 // 2. Fetch the user's photos by documentId
-const photosRes = await fetch(`${strapiUrl}/api/photos?filters[author][documentId][$eq]=${artist.documentId}&populate=image`);
-const photosJson = await photosRes.json();
+const photosRes = await fetch(
+  `${strapiUrl}/api/photos?filters[author][documentId][$eq]=${encodeURIComponent(artist.documentId)}&populate[0]=image&sort=createdAt:desc`
+);
+const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
 const photos: StrapiPhoto[] = photosJson.data || [];
 
-const resolveImageUrl = (url: string | undefined | null) => {
-  if (!url) return '/favicon.png';
-  return url.startsWith('http') ? url : `${strapiUrl}${url}`;
-};
+const rawAvatarUrl = resolvePublicMediaUrl(
+  artist.avatar?.url || artist.avatar?.data?.attributes?.url,
+  '/favicon.png'
+);
+const avatarUrl = transformImageKitUrl(rawAvatarUrl, 'w-300,c-at_max,q-80,f-auto');
 ---
 
 <ClientLayout 
   title={`${artist.username}'s Stash | Photorium`}
   description={artist.bio || `Check out the creative stash of ${artist.nickname || artist.username} on Photorium. View their bio, stats, and art.`}
-  image={artist.avatar?.url || artist.avatar?.data?.attributes?.url}
+  image={rawAvatarUrl}
 >
   <div class="artist-profile-container">
     <header class="artist-header">
       <div class="avatar-ring">
-        <img src={resolveImageUrl(artist.avatar?.url || artist.avatar?.data?.attributes?.url)} alt={artist.username} />
+        <img
+          src={avatarUrl}
+          width="138"
+          height="138"
+          decoding="async"
+          alt={artist.username}
+        />
       </div>
       <h1>{artist.nickname || artist.username}</h1>
       <p class="username-handle">@{artist.username}</p>
@@ -84,22 +100,37 @@ const resolveImageUrl = (url: string | undefined | null) => {
       
       <div class="photo-grid">
         {photos.length > 0 ? (
-          photos.map((photo) => (
-            <div class="photo-item">
-              <a href={`/photo/${photo.documentId}`}>
-                <img src={resolveImageUrl(photo.ik_url || photo.image?.url || photo.image?.data?.attributes?.url)} alt={photo.title} loading="lazy" />
-              </a>
-              <div class="photo-info">
-                <a href={`/photo/${photo.documentId}`} style="text-decoration: none; color: inherit;">
-                  <h3>{photo.title}</h3>
+          photos.map((photo, index) => {
+            const rawUrl = resolvePhotoImageUrl(photo);
+            const cardSrc = transformImageKitUrl(rawUrl, 'w-600,c-at_max,q-80,f-auto');
+            const { width, height } = getMediaDimensions(photo.image);
+            const cardSrcSet = buildImageKitSrcSet(rawUrl, [400, 600, 900], 80, width);
+            return (
+              <div class="photo-item">
+                <a href={`/photo/${photo.documentId}`}>
+                  <img
+                    src={cardSrc}
+                    srcset={cardSrcSet}
+                    sizes={cardSrcSet ? '(max-width: 600px) 100vw, 350px' : undefined}
+                    width={width}
+                    height={height}
+                    alt={photo.title}
+                    loading={index < 3 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
                 </a>
-                <div class="counts">
-                   <span>🍟 {photo.classic_munch_count || 0}</span>
-                   <span>🧀 {photo.cheddar_munch_count || 0}</span>
+                <div class="photo-info">
+                  <a href={`/photo/${photo.documentId}`} style="text-decoration: none; color: inherit;">
+                    <h3>{photo.title}</h3>
+                  </a>
+                  <div class="counts">
+                     <span>🍟 {photo.classic_munch_count || 0}</span>
+                     <span>🧀 {photo.cheddar_munch_count || 0}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         ) : (
           <div class="empty-state">
             <p>This artist's stash is currently empty.</p>
@@ -233,6 +264,7 @@ const resolveImageUrl = (url: string | undefined | null) => {
 
   .photo-item img {
     width: 100%;
+    height: auto;
     aspect-ratio: 4/5;
     object-fit: cover;
     display: block;

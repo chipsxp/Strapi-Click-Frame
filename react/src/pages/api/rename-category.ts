@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import type { StrapiCategory } from '../../types/strapi';
+import { invalidateCategoriesCache } from '../../lib/strapi-cache';
 
 interface RenameCategoryRequest {
   documentId: string;
@@ -72,8 +73,9 @@ export const PUT: APIRoute = async ({ request, cookies, locals }) => {
       });
     }
 
+    invalidateCategoriesCache();
     return new Response(JSON.stringify(data), { status: 200 });
-  } catch (error: unknown) {
+  } catch (error) {
     const message = error instanceof Error ? error.message : 'Internal server error';
     console.error('Rename category error:', message);
     return new Response(JSON.stringify({ error: message }), { status: 500 });

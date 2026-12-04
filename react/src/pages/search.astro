@@ -14,7 +14,10 @@ let photos: StrapiPhoto[] = [];
 
 if (query.trim()) {
   const params = new URLSearchParams();
-  params.append('populate', '*');
+  params.append('populate[0]', 'image');
+  params.append('populate[1]', 'author');
+  params.append('populate[2]', 'categories');
+  params.append('pagination[pageSize]', '24');
   params.append('filters[$or][0][title][$containsi]', query);
   params.append('filters[$or][1][description][$containsi]', query);
   params.append('filters[$or][2][categories][name][$containsi]', query);

@@ -3,6 +3,12 @@ import ClientLayout from '../../layouts/ClientLayout.astro';
 import SocialShare from '../../components/SocialShare.astro';
 import CommentSection from '../../components/CommentSection';
 import type { StrapiPhoto } from '../../types/strapi';
+import {
+  buildImageKitSrcSet,
+  getMediaDimensions,
+  resolvePhotoImageUrl,
+  transformImageKitUrl,
+} from '../../lib/imagekit';
 
 const { id } = Astro.params;
 const { user } = Astro.locals;
@@ -40,20 +46,11 @@ const comments = (photo.comments || []).sort((a, b) =>
   new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
 );
 
-const getImageUrl = (photo: StrapiPhoto) => {
-  if (photo.ik_url) return photo.ik_url;
-  
-  const imgData = photo.image;
-  if (imgData) {
-    const url = imgData.url || imgData.data?.attributes?.url;
-    if (url) {
-      return url.startsWith('http') ? url : `${strapiUrl}${url}`;
-    }
-  }
-  return '/favicon.png';
-};
-
-const imageUrl = getImageUrl(photo);
+const rawImageUrl = resolvePhotoImageUrl(photo);
+const { width: imgWidth, height: imgHeight } = getMediaDimensions(photo.image);
+const imageUrl = transformImageKitUrl(rawImageUrl, 'w-1400,c-at_max,q-85,f-auto');
+const imageSrcSet = buildImageKitSrcSet(rawImageUrl, [640, 960, 1400, 1920], 85, imgWidth);
+const imageSizes = '(max-width: 1200px) 100vw, 1200px';
 const currentUrl = Astro.url.href;
 
 const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString('en-US', {
@@ -66,11 +63,25 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
 <ClientLayout 
   title={`${photo.title} | Photorium`} 
   description={photo.description || `Check out this amazing art titled "${photo.title}" by ${photo.author?.username || 'an artist'} on Photorium.`}
-  image={imageUrl}
+  image={rawImageUrl}
+  lcpImageUrl={imageUrl}
+  lcpImageSrcSet={imageSrcSet}
+  lcpImageSizes={imageSizes}
 >
   <div class="photo-detail-container">
     <div class="photo-hero">
-      <img src={imageUrl} alt={photo.title} class="main-image" />
+      <img
+        src={imageUrl}
+        srcset={imageSrcSet}
+        sizes={imageSrcSet ? imageSizes : undefined}
+        width={imgWidth}
+        height={imgHeight}
+        fetchpriority="high"
+        loading="eager"
+        decoding="async"
+        alt={photo.title}
+        class="main-image"
+      />
     </div>
     
     <div class="photo-content-column">
@@ -177,6 +188,8 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
   .main-image {
     max-width: 100%;
     max-height: 80vh;
+    width: auto;
+    height: auto;
     object-fit: contain;
     display: block;
   }

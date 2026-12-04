@@ -2,40 +2,40 @@
 import ClientLayout from '../layouts/ClientLayout.astro';
 import ProfileHeader from '../components/ProfileHeader';
 import SupportHubButton from '../components/SupportHubButton';
-import type { StrapiCommunityStats, StrapiMedia } from '../types/strapi';
+import { fetchCachedProfileConfig, fetchCommunityStats } from '../lib/strapi-cache';
+import {
+  buildImageKitSrcSet,
+  resolvePublicMediaUrl,
+  transformImageKitUrl,
+} from '../lib/imagekit';
 
 const { user: currentUser, token } = Astro.locals;
 const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 const paypalClientId = import.meta.env.PUBLIC_PAYPAL_CLIENT_ID || '';
 
-let stats: StrapiCommunityStats | null = null;
-try {
-  const res = await fetch(`${strapiUrl}/api/community-stats`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {}
-  });
-  if (res.ok) {
-    stats = await res.json();
-  }
-} catch (error) {
-  console.error('Error fetching stats:', error);
-}
+const [stats, profileConfig] = await Promise.all([
+  fetchCommunityStats(strapiUrl, token),
+  fetchCachedProfileConfig(strapiUrl),
+]);
 
-// Fetch Profile Config for header visuals
-let coverImages: string[] = [];
-try {
-  const configRes = await fetch(`${strapiUrl}/api/profile-config?populate=cover_images`);
-  if (configRes.ok) {
-    const configJson = (await configRes.json()) as { data?: { cover_images?: StrapiMedia[] } };
-    coverImages = configJson.data?.cover_images?.map((img) => img.url) || [];
-  }
-} catch (error) {
-  console.error('Error fetching profile config:', error);
-}
+const coverImages = profileConfig?.cover_images?.map((img) => img.url) || [];
+const defaultCoverUrl =
+  'https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop';
+const rawHeroUrl =
+  coverImages.length > 0
+    ? resolvePublicMediaUrl(coverImages[0], defaultCoverUrl)
+    : defaultCoverUrl;
+const heroPreloadUrl = transformImageKitUrl(rawHeroUrl, 'w-1280,c-at_max,q-80,f-auto');
+const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600], 80);
 ---
 
-<ClientLayout title="Hash Brown Hub - Photorium Community Stats">
-  <ProfileHeader 
-    client:load 
+<ClientLayout
+  title="Hash Brown Hub - Photorium Community Stats"
+  lcpImageUrl={heroPreloadUrl}
+  lcpImageSrcSet={heroPreloadSrcSet}
+  lcpImageSizes="100vw"
+>
+  <ProfileHeader
     coverImages={coverImages}
     userCount={stats?.community.total_users}
     photoCount={stats?.community.total_photos}
@@ -188,7 +188,7 @@ try {
 
             <div style="margin-top: 2.5rem;">
               <SupportHubButton
-                client:load
+                client:idle
                 paypalClientId={paypalClientId}
                 isLoggedIn={true}
                 defaultNickname={currentUser.nickname || currentUser.username}
@@ -202,7 +202,7 @@ try {
             <a href="/login" class="login-btn">Log In</a>
             <div style="margin-top: 1.5rem;">
               <SupportHubButton
-                client:load
+                client:idle
                 paypalClientId={paypalClientId}
                 isLoggedIn={false}
                 defaultNickname=""

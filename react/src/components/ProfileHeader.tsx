@@ -1,5 +1,10 @@
 import React from "react";
 import styles from "./ProfileHeader.module.css";
+import {
+  buildImageKitSrcSet,
+  resolvePublicMediaUrl,
+  transformImageKitUrl,
+} from "../lib/imagekit";
 
 interface ProfileHeaderProps {
   userCount?: number;
@@ -9,6 +14,10 @@ interface ProfileHeaderProps {
   currentPath?: string;
 }
 
+const DEFAULT_COVER_URL =
+  "https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop";
+const HERO_WIDTHS = [640, 960, 1280, 1600] as const;
+
 export default function ProfileHeader({
   userCount = 0,
   munchingCount = 0,
@@ -16,18 +25,28 @@ export default function ProfileHeader({
   coverImages = [],
   currentPath = "/",
 }: ProfileHeaderProps) {
-  const strapiUrl = import.meta.env.PUBLIC_STRAPI_URL || "";
-  const coverUrl =
+  const rawCoverUrl =
     coverImages.length > 0
-      ? coverImages[0].startsWith("http")
-        ? coverImages[0]
-        : `${strapiUrl}${coverImages[0]}`
-      : "https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=2070&auto=format&fit=crop";
+      ? resolvePublicMediaUrl(coverImages[0], DEFAULT_COVER_URL)
+      : DEFAULT_COVER_URL;
+  const coverUrl = transformImageKitUrl(rawCoverUrl, "w-1280,c-at_max,q-80,f-auto");
+  const coverSrcSet = buildImageKitSrcSet(rawCoverUrl, HERO_WIDTHS, 80);
 
   return (
     <div className={styles.container}>
       <div className={styles.cover}>
-        <img src={coverUrl} alt="Cover" className={styles.coverImg} />
+        <img
+          src={coverUrl}
+          srcSet={coverSrcSet}
+          sizes="100vw"
+          width={1400}
+          height={800}
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          alt="Photorium community cover"
+          className={styles.coverImg}
+        />
 
         <div className={styles.overlay}>
           <div className={styles.profileInfo}>

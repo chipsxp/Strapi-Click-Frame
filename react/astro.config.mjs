@@ -7,6 +7,9 @@ import node from '@astrojs/node';
 export default defineConfig({
   site: 'https://chipncheddar.com',
   output: 'server',
+  build: {
+    inlineStylesheets: 'always',
+  },
   security: {
     allowedDomains: [
       { hostname: 'chipncheddar.com', protocol: 'https' },

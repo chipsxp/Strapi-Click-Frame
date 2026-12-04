@@ -3,6 +3,15 @@ import type { StrapiPhoto } from '../types/strapi';
 import styles from './PhotoGrid.module.css';
 import toast from 'react-hot-toast';
 import Modal from './Modal';
+import {
+  buildImageKitSrcSet,
+  getMediaDimensions,
+  resolvePhotoImageUrl,
+  transformImageKitUrl,
+} from '../lib/imagekit';
+
+const CARD_WIDTHS = [400, 600, 900] as const;
+const CARD_SIZES = '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 420px';
 
 interface Props {
   photos: StrapiPhoto[];
@@ -65,20 +74,6 @@ export default function PhotoGrid({ photos }: Props) {
     }
   };
 
-  const getImageUrl = (photo: StrapiPhoto) => {
-    if (photo.ik_url) return photo.ik_url;
-
-    const imgData = photo.image;
-    if (imgData) {
-      const url = imgData.url || imgData.data?.attributes?.url;
-      if (url) {
-        const publicBase = import.meta.env.PUBLIC_STRAPI_URL || '';
-        return url.startsWith('http') ? url : `${publicBase}${url}`;
-      }
-    }
-    return '/favicon.png';
-  };
-
   return (
     <div className={styles.gridContainer}>
       <Modal
@@ -91,7 +86,13 @@ export default function PhotoGrid({ photos }: Props) {
       />
 
       <div className={styles.masonry}>
-        {localPhotos.map((photo, index) => (
+        {localPhotos.map((photo, index) => {
+          const rawUrl = resolvePhotoImageUrl(photo);
+          const cardSrc = transformImageKitUrl(rawUrl, 'w-600,c-at_max,q-80,f-auto');
+          const { width, height } = getMediaDimensions(photo.image);
+          const cardSrcSet = buildImageKitSrcSet(rawUrl, CARD_WIDTHS, 80, width);
+
+          return (
           <div
             key={photo.documentId}
             className={styles.item}
@@ -103,7 +104,16 @@ export default function PhotoGrid({ photos }: Props) {
                 className={styles.mainLink}
                 aria-label={photo.title}
               >
-                <img src={getImageUrl(photo)} alt={photo.title} loading="lazy" />
+                <img
+                  src={cardSrc}
+                  srcSet={cardSrcSet}
+                  sizes={cardSrcSet ? CARD_SIZES : undefined}
+                  width={width}
+                  height={height}
+                  alt={photo.title}
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
               </a>
 
               <div className={styles.overlay}>
@@ -148,7 +158,8 @@ export default function PhotoGrid({ photos }: Props) {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
