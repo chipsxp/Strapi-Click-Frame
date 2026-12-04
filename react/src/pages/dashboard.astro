@@ -1,6 +1,7 @@
 ---
 import ClientLayout from "../layouts/ClientLayout.astro";
 import type { StrapiPhoto, StrapiCategory, StrapiMedia } from "../types/strapi";
+import { resolvePublicMediaUrl } from "../lib/imagekit";
 
 const { user: initialUser, token } = Astro.locals;
 
@@ -24,29 +25,25 @@ if (!user.role) {
     console.error("Failed to fetch user role fallback:", e);
   }
 }
-const response = await fetch(
-  `${strapiUrl}/api/photos?filters[author][id][$eq]=${user.id}&populate=image`,
-  {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  },
-);
 
-const photosJson = await response.json() as { data: StrapiPhoto[] };
+const categoriesUrl =
+  user.role?.type === "editor" || user.role?.type === "admin"
+    ? `${strapiUrl}/api/categories?sort=name:asc`
+    : `${strapiUrl}/api/categories?filters[user][id][$eq]=${user.id}&sort=name:asc`;
+
+const [response, categoriesRes] = await Promise.all([
+  fetch(`${strapiUrl}/api/photos?filters[author][id][$eq]=${user.id}&populate[0]=image`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+  fetch(categoriesUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  }),
+]);
+
+const photosJson = (await response.json()) as { data: StrapiPhoto[] };
 const photos: StrapiPhoto[] = photosJson.data || [];
 
-// Fetch user's categories - Editors see all flavors, regular users see their own
-const categoriesUrl = (user.role?.type === "editor" || user.role?.type === "admin")
-  ? `${strapiUrl}/api/categories?sort=name:asc`
-  : `${strapiUrl}/api/categories?filters[user][id][$eq]=${user.id}&sort=name:asc`;
-
-const categoriesRes = await fetch(categoriesUrl, {
-  headers: {
-    Authorization: `Bearer ${token}`,
-  },
-});
-const categoriesJson = await categoriesRes.json() as { data: StrapiCategory[] };
+const categoriesJson = (await categoriesRes.json()) as { data: StrapiCategory[] };
 const categories: StrapiCategory[] = categoriesJson.data || [];
 
 /**
@@ -54,17 +51,13 @@ const categories: StrapiCategory[] = categoriesJson.data || [];
  */
 function getImageUrl(media: StrapiMedia | undefined | null): string | undefined {
   if (!media) return undefined;
-  // Handle direct URL (ImageKit or populated)
   if (media.url) return media.url;
-  // Handle Strapi 5 attributes structure
   if (media.data?.attributes?.url) return media.data.attributes.url;
   return undefined;
 }
 
-const resolveImageUrl = (url: string | undefined | null) => {
-  if (!url) return "/favicon.png";
-  return url.startsWith("http") ? url : `${strapiUrl}${url}`;
-};
+const resolveImageUrl = (url: string | undefined | null) =>
+  resolvePublicMediaUrl(url, "/favicon.png");
 ---
 
 <ClientLayout title="Author Dashboard | Photorium">
