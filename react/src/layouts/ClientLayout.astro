@@ -57,6 +57,7 @@ const user = Astro.locals.user;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="preconnect" href="https://ik.imagekit.io" crossorigin />
     {
       lcpImageUrl && (
@@ -107,7 +108,16 @@ const user = Astro.locals.user;
   </head>
   <body>
     <Navbar client:load user={user} />
-    <Toaster client:idle />
+    <Toaster
+      client:idle
+      toastOptions={{
+        style: {
+          background: "var(--card-bg)",
+          color: "var(--text-primary)",
+          border: "1px solid var(--border-color)",
+        },
+      }}
+    />
     <main>
       <slot />
     </main>
@@ -116,34 +126,84 @@ const user = Astro.locals.user;
 
 <style is:global>
   :root {
+    color-scheme: light;
     --bg-color: #f3f5f6;
     --card-bg: #ffffff;
+    --bg-secondary: var(--card-bg);
+    --surface-muted: #eaecef;
+    --surface-subtle: #f8f9fa;
+    --img-stage-bg: #e8ecef;
     --text-primary: #3d2b1f;
-    --text-secondary: #8b7355;
-    --border-color: #eeeeee;
+    --text-secondary: #6f593e;
+    --text-body: #4a3b2f;
+    --border-color: #e2e5e9;
+    --divider-subtle: rgba(61, 43, 31, 0.08);
+    --row-hover-bg: rgba(61, 43, 31, 0.04);
     --btn-primary-bg: #3d2b1f;
     --btn-primary-text: #ffffff;
     --accent-color: #ffc107;
+    --link-accent: #9a5b00;
+    --callout-bg: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    --callout-solid-bg: #fffbeb;
+    --callout-border: #fbbf24;
+    --callout-heading: #92400e;
+    --callout-text: #78350f;
+    --callout-accent: #b45309;
+    --badge-classic-bg: #fff8e1;
+    --badge-classic-text: #92400e;
+    --badge-cheddar-bg: #fff3e0;
+    --badge-cheddar-text: #b45309;
+    --status-success: #2e7d32;
+    --status-danger: #c62828;
+    --danger-soft-bg: #ffebee;
+    --danger-soft-border: #ef9a9a;
+    --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.07);
+    --card-hover-shadow: 0 24px 48px rgba(61, 43, 31, 0.18);
     --modal-overlay: rgba(61, 43, 31, 0.8);
     --input-bg: #ffffff;
-    --input-border: #eeeeee;
+    --input-border: #d0d5dd;
     --nav-bg: #212124;
     --nav-text: #ffffff;
     --header-name-color: #e0b85c; /* Golden/Darker Potato */
   }
 
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg-color: #121212;
     --card-bg: #1e1e1e;
+    --bg-secondary: var(--card-bg);
+    --surface-muted: #2a2a2a;
+    --surface-subtle: #252525;
+    --img-stage-bg: #161616;
     --text-primary: #f5f5f5;
-    --text-secondary: #b3a18b;
+    --text-secondary: #c4b299;
+    --text-body: #d6d3d1;
     --border-color: #333333;
+    --divider-subtle: rgba(255, 255, 255, 0.08);
+    --row-hover-bg: rgba(255, 255, 255, 0.05);
     --btn-primary-bg: #ffc107;
     --btn-primary-text: #1a1a1a;
     --accent-color: #ff9800;
+    --link-accent: #ffc107;
+    --callout-bg: linear-gradient(135deg, #2b2110 0%, #33250e 100%);
+    --callout-solid-bg: #2b2110;
+    --callout-border: #855a10;
+    --callout-heading: #fde68a;
+    --callout-text: #fcd34d;
+    --callout-accent: #fbbf24;
+    --badge-classic-bg: #2e2612;
+    --badge-classic-text: #fde047;
+    --badge-cheddar-bg: #332010;
+    --badge-cheddar-text: #fdba74;
+    --status-success: #66bb6a;
+    --status-danger: #f87171;
+    --danger-soft-bg: #3b1818;
+    --danger-soft-border: #7f1d1d;
+    --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --card-hover-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
     --modal-overlay: rgba(0, 0, 0, 0.85);
     --input-bg: #2a2a2a;
-    --input-border: #444444;
+    --input-border: #4a4a4a;
     --nav-bg: #000000;
     --nav-text: #f5f5f5;
     --header-name-color: #fef4c0; /* Creamy Potato Flesh */
@@ -170,13 +230,8 @@ const user = Astro.locals.user;
       color 0.3s ease;
   }
 
-  /* Global overrides to respect theme variables */
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  /* Global overrides to respect theme variables without fighting component overrides */
+  :where(h1, h2, h3, h4, h5, h6) {
     color: var(--text-primary);
   }
   a {

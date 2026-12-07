@@ -159,29 +159,40 @@
 }
 
 .searchIcon {
-  color: #555;
+  color: var(--text-secondary, #6f593e);
   font-size: 18px;
 }
 
 .searchInput {
-  padding: 8px 10px 8px 30px;
+  padding: 8px 12px 8px 32px;
   border-radius: 20px;
-  border: none;
+  border: 1px solid var(--input-border, #d0d5dd);
   outline: none;
   width: 250px;
-  background-color: var(--bg-color, #f3f5f6);
+  background-color: var(--input-bg, #ffffff);
   color: var(--text-primary, #3d2b1f);
   font-size: 14px;
 }
 
+.searchInput:focus-visible {
+  border-color: #ffc107;
+  box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.35);
+}
+
 .signupBtn {
-  background-color: var(--btn-primary-text, white);
-  color: var(--btn-primary-bg, black);
+  background-color: #ffffff;
+  color: #212124;
   text-decoration: none;
   padding: 8px 16px;
   border-radius: 4px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+:global([data-theme="dark"]) .signupBtn {
+  background-color: #ffc107;
+  color: #1a1a1a;
 }
 
 .signupBtn:hover {

@@ -2,10 +2,10 @@
   background: var(--card-bg, #ffffff);
   padding: 3rem;
   border-radius: 2rem;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+  box-shadow: var(--card-shadow);
   width: 100%;
   max-width: 450px;
-  border: 2px solid #f0f0f0;
+  border: 2px solid var(--border-color, #f0f0f0);
   transition: transform 0.3s ease;
 }
 
@@ -16,13 +16,13 @@
 
 .brand h1 {
   font-size: 2.5rem;
-  color: #3d2b1f;
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
   font-weight: 800;
 }
 
 .brand p {
-  color: #8b7355;
+  color: var(--text-secondary);
   font-size: 1rem;
 }
 
@@ -47,8 +47,8 @@ form {
 
 .toggle-btn {
   background: transparent;
-  border: 1px solid #c9c3bc;
-  color: #5d4037;
+  border: 1px solid var(--input-border);
+  color: var(--text-body);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.3rem 0.7rem;
@@ -58,7 +58,7 @@ form {
 }
 
 .toggle-btn:hover {
-  background: #fff8e1;
+  background: var(--surface-muted);
   border-color: #ffc107;
 }
 
@@ -76,7 +76,7 @@ form {
 .forgot-link {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #d48806;
+  color: var(--link-accent);
   text-decoration: none;
 }
 
@@ -84,42 +84,29 @@ form {
   text-decoration: underline;
 }
 
-:global([data-theme="dark"]) .toggle-btn {
-  color: #b3a18b;
-  border-color: #555;
-}
-
-:global([data-theme="dark"]) .toggle-btn:hover {
-  background: #333;
-  border-color: #ffc107;
-}
-
-:global([data-theme="dark"]) .forgot-link {
-  color: #ffc107;
-}
-
 .field label {
   font-size: 0.9rem;
   font-weight: 600;
-  color: #5d4037;
+  color: var(--text-body);
   margin-left: 0.5rem;
 }
 
 .field input {
   padding: 1rem 1.25rem;
   border-radius: 1rem;
-  border: 2px solid #e0e0e0;
+  border: 2px solid var(--input-border);
   font-size: 1rem;
   transition: all 0.2s ease;
-  background: #fafafa;
+  background: var(--input-bg);
+  color: var(--text-primary);
   width: 100%;
 }
 
 .field input:focus {
   outline: none;
   border-color: #ffc107;
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.1);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.15);
 }
 
 .submit-btn {
@@ -136,7 +123,7 @@ form {
 .btn-text {
   position: relative;
   z-index: 1;
-  color: #fff;
+  color: var(--btn-primary-text);
   font-weight: 700;
   font-size: 1.1rem;
 }
@@ -147,16 +134,16 @@ form {
   left: 0;
   width: 100%;
   height: 100%;
-  background: #3d2b1f;
-  transition: transform 0.3s ease;
+  background: var(--btn-primary-bg);
+  transition: background 0.3s ease;
 }
 
 .submit-btn:hover .btn-bg {
-  background: #ffc107;
+  background: var(--accent-color);
 }
 
 .submit-btn:hover .btn-text {
-  color: #3d2b1f;
+  color: #1a1a1a;
 }
 
 .submit-btn:disabled {
@@ -168,49 +155,15 @@ form {
   margin-top: 2rem;
   text-align: center;
   font-size: 0.9rem;
-  color: #8b7355;
+  color: var(--text-secondary);
 }
 
 .footer a {
-  color: #ffc107;
+  color: var(--link-accent);
   font-weight: 700;
   text-decoration: none;
 }
 
 .footer a:hover {
   text-decoration: underline;
-}
-
-:global([data-theme="dark"]) .login-card {
-  border-color: #333;
-}
-
-:global([data-theme="dark"]) .brand h1 {
-  color: #f5f5f5;
-}
-
-:global([data-theme="dark"]) .field label {
-  color: #b3a18b;
-}
-
-:global([data-theme="dark"]) .field input {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #f5f5f5;
-}
-
-:global([data-theme="dark"]) .field input:focus {
-  border-color: #ffc107;
-}
-
-:global([data-theme="dark"]) .btn-bg {
-  background: #ffc107;
-}
-
-:global([data-theme="dark"]) .btn-text {
-  color: #1a1a1a;
-}
-
-:global([data-theme="dark"]) .submit-btn:hover .btn-bg {
-  background: #ff9800;
 }

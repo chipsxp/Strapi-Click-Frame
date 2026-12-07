@@ -58,28 +58,29 @@ if (query.trim()) {
 
   .search-header {
     margin-bottom: 3rem;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border-color);
     padding-bottom: 2rem;
   }
 
   .search-header h1 {
     font-size: 2.5rem;
-    color: #3d2b1f;
+    color: var(--text-primary);
     margin-bottom: 0.5rem;
     font-weight: 800;
   }
 
   .search-header .stats {
-    color: #8b7355;
+    color: var(--text-secondary);
     font-size: 1.1rem;
   }
 
   .empty-state {
     text-align: center;
     padding: 6rem 2rem;
-    background: #fff;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
     border-radius: 2rem;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    box-shadow: var(--card-shadow);
   }
 
   .empty-icon {
@@ -89,19 +90,19 @@ if (query.trim()) {
 
   .empty-state h2 {
     font-size: 2rem;
-    color: #3d2b1f;
+    color: var(--text-primary);
     margin-bottom: 1rem;
   }
 
   .empty-state p {
-    color: #8b7355;
+    color: var(--text-secondary);
     margin-bottom: 2rem;
   }
 
   .back-link {
     display: inline-block;
-    background: #3d2b1f;
-    color: #fff;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
     padding: 1rem 2.5rem;
     border-radius: 2rem;
     text-decoration: none;
@@ -110,7 +111,7 @@ if (query.trim()) {
   }
 
   .back-link:hover {
-    background: #ffc107;
-    color: #3d2b1f;
+    background: var(--accent-color);
+    color: #1a1a1a;
   }
 </style>

@@ -247,13 +247,33 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
     gap: 2rem;
   }
 
-  .totals-card {
+  .stat-card {
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 1.5rem;
+    padding: 2rem;
+    box-shadow: var(--card-shadow);
+  }
+
+  .stat-card h3 {
+    margin-top: 0;
+    color: var(--text-primary);
+  }
+
+  .stat-card.totals-card {
     grid-column: 1 / -1;
     display: flex;
     justify-content: space-around;
     align-items: center;
     background: #3d2b1f;
-    color: #fff;
+    border-color: #543d2c;
+    color: #ffffff;
+  }
+
+  :global([data-theme="dark"]) .stat-card.totals-card {
+    background: #281c14;
+    border-color: #4a3525;
   }
 
   .total-item {
@@ -279,29 +299,30 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
 
   .total-label {
     font-size: 0.9rem;
-    opacity: 0.8;
+    color: rgba(255, 255, 255, 0.88);
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
 
-  .stat-card {
-    background: var(--bg-secondary, #fff);
-    border: 1px solid var(--border-color, #eee);
-    border-radius: 1.5rem;
-    padding: 2rem;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+  .stat-card.donation-card {
+    grid-column: 1 / -1;
+    background: var(--callout-bg);
+    border: 2px solid var(--callout-border);
+    color: var(--text-primary);
   }
 
-  .donation-card {
-    grid-column: 1 / -1;
-    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-    border: 2px solid #fbbf24;
+  .donation-card h3 {
+    color: var(--callout-heading);
+  }
+
+  .donation-card > p {
+    color: var(--callout-text);
   }
 
   .big-stat {
     font-size: 4rem;
     font-weight: 900;
-    color: #d97706;
+    color: var(--callout-accent);
     margin: 1rem 0;
   }
 
@@ -317,11 +338,15 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
     letter-spacing: 0.05em;
   }
 
+  .donation-card .leaderboard h4 {
+    color: var(--callout-text);
+  }
+
   .leaderboard-row {
     display: flex;
     align-items: center;
     padding: 0.75rem 0;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid var(--divider-subtle);
     text-decoration: none;
     color: inherit;
   }
@@ -331,7 +356,7 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   }
 
   .photo-row:hover {
-    background: rgba(0,0,0,0.02);
+    background: var(--row-hover-bg);
     padding-left: 0.5rem;
     margin-left: -0.5rem;
     margin-right: -0.5rem;
@@ -341,12 +366,13 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   .rank {
     width: 2rem;
     font-weight: 800;
-    color: #fbbf24;
+    color: var(--callout-accent);
   }
 
   .name {
     flex: 1;
     font-weight: 600;
+    color: var(--text-primary);
   }
 
   .value {
@@ -362,10 +388,16 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
 
   .user-stats-panel {
     background: #3d2b1f;
-    color: #fff;
+    color: #ffffff;
+    border: 1px solid #543d2c;
     border-radius: 2rem;
     padding: 2.5rem;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--card-shadow);
+  }
+
+  :global([data-theme="dark"]) .user-stats-panel {
+    background: #281c14;
+    border-color: #4a3525;
   }
 
   .panel-header {
@@ -391,11 +423,12 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   .user-info h2 {
     margin: 0;
     font-size: 1.5rem;
+    color: #ffffff;
   }
 
   .user-info p {
     margin: 0;
-    opacity: 0.7;
+    color: rgba(255, 255, 255, 0.8);
   }
 
   .panel-stats {
@@ -411,14 +444,14 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   }
 
   .panel-stat .label {
-    opacity: 0.7;
+    color: rgba(255, 255, 255, 0.8);
     font-size: 0.9rem;
   }
 
   .panel-stat .value {
     font-weight: 800;
     font-size: 1.1rem;
-    color: #fff;
+    color: #ffffff;
   }
 
   .donate-btn {
@@ -439,21 +472,34 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   }
 
   .login-prompt {
-    background: #f5f5f5;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
     padding: 2.5rem;
     border-radius: 2rem;
     text-align: center;
+    box-shadow: var(--card-shadow);
+  }
+
+  .login-prompt p {
+    color: var(--text-secondary);
   }
 
   .login-btn {
     display: inline-block;
-    background: #3d2b1f;
-    color: #fff;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
     padding: 0.8rem 2rem;
     border-radius: 1rem;
     text-decoration: none;
     font-weight: 700;
     margin-top: 1rem;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .login-btn:hover {
+    background: var(--accent-color);
+    color: #1a1a1a;
   }
 
   @media (max-width: 1024px) {

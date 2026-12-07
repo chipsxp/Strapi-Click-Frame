@@ -116,17 +116,20 @@ if (Astro.locals.user) {
     const failed = validatePassword(pass);
     
     if (pass === "") {
-        if (feedback) feedback.innerHTML = "";
+        if (feedback) {
+          feedback.textContent = "";
+          feedback.dataset.state = "";
+        }
         return;
     }
 
     if (feedback) {
       if (failed.length > 0) {
-        feedback.style.color = "#d32f2f";
-        feedback.innerHTML = "Need: " + failed.map(f => f.text).join(", ");
+        feedback.dataset.state = "invalid";
+        feedback.textContent = "Need: " + failed.map(f => f.text).join(", ");
       } else {
-        feedback.style.color = "#2e7d32";
-        feedback.innerHTML = "Recipe looks perfect! ✓";
+        feedback.dataset.state = "valid";
+        feedback.textContent = "Recipe looks perfect! ✓";
       }
     }
   });
@@ -157,7 +160,10 @@ if (Astro.locals.user) {
       if (response.ok) {
         toast.success('Check your email!', { id: toastId });
         form.reset();
-        if (feedback) feedback.innerHTML = "";
+        if (feedback) {
+          feedback.textContent = "";
+          feedback.dataset.state = "";
+        }
         
         // Show the success modal
         const modal = document.getElementById('success-modal');
@@ -201,10 +207,10 @@ if (Astro.locals.user) {
     background: var(--card-bg, #ffffff);
     padding: 3rem;
     border-radius: 2rem;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    box-shadow: var(--card-shadow);
     width: 100%;
     max-width: 450px;
-    border: 2px solid #f0f0f0;
+    border: 2px solid var(--border-color);
     transition: transform 0.3s ease;
   }
 
@@ -215,13 +221,13 @@ if (Astro.locals.user) {
 
   .brand h1 {
     font-size: 2.5rem;
-    color: #3d2b1f;
+    color: var(--text-primary);
     margin-bottom: 0.5rem;
     font-weight: 800;
   }
 
   .brand p {
-    color: #8b7355;
+    color: var(--text-secondary);
     font-size: 1rem;
   }
 
@@ -240,30 +246,40 @@ if (Astro.locals.user) {
   label {
     font-size: 0.9rem;
     font-weight: 600;
-    color: #5d4037;
+    color: var(--text-body);
     margin-left: 0.5rem;
   }
 
   input {
     padding: 1rem 1.25rem;
     border-radius: 1rem;
-    border: 2px solid #e0e0e0;
+    border: 2px solid var(--input-border);
     font-size: 1rem;
     transition: all 0.2s ease;
-    background: #fafafa;
+    background: var(--input-bg);
+    color: var(--text-primary);
   }
 
   input:focus {
     outline: none;
     border-color: #ffc107;
-    background: #fff;
-    box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.1);
+    background: var(--input-bg);
+    box-shadow: 0 0 0 4px rgba(255, 193, 7, 0.15);
   }
 
   .feedback {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
     margin-left: 0.5rem;
     min-height: 1rem;
+  }
+
+  .feedback[data-state='valid'] {
+    color: var(--status-success);
+  }
+
+  .feedback[data-state='invalid'] {
+    color: var(--status-danger);
   }
 
   .label-row {
@@ -275,8 +291,8 @@ if (Astro.locals.user) {
 
   .toggle-btn {
     background: transparent;
-    border: 1px solid #c9c3bc;
-    color: #5d4037;
+    border: 1px solid var(--input-border);
+    color: var(--text-body);
     font-size: 0.8rem;
     font-weight: 700;
     padding: 0.3rem 0.7rem;
@@ -286,7 +302,7 @@ if (Astro.locals.user) {
   }
 
   .toggle-btn:hover {
-    background: #fff8e1;
+    background: var(--surface-muted);
     border-color: #ffc107;
   }
 
@@ -309,7 +325,7 @@ if (Astro.locals.user) {
   .btn-text {
     position: relative;
     z-index: 1;
-    color: #fff;
+    color: var(--btn-primary-text);
     font-weight: 700;
     font-size: 1.1rem;
   }
@@ -320,16 +336,16 @@ if (Astro.locals.user) {
     left: 0;
     width: 100%;
     height: 100%;
-    background: #3d2b1f;
-    transition: transform 0.3s ease;
+    background: var(--btn-primary-bg);
+    transition: background 0.3s ease;
   }
 
   .submit-btn:hover .btn-bg {
-    background: #ffc107;
+    background: var(--accent-color);
   }
 
   .submit-btn:hover .btn-text {
-    color: #3d2b1f;
+    color: #1a1a1a;
   }
 
   .submit-btn:disabled {
@@ -337,40 +353,15 @@ if (Astro.locals.user) {
     cursor: not-allowed;
   }
 
-  :global([data-theme='dark']) .login-card {
-    border-color: #333;
-  }
-
-  :global([data-theme='dark']) .brand h1 {
-    color: #f5f5f5;
-  }
-
-  :global([data-theme='dark']) label,
-  :global([data-theme='dark']) .toggle-btn {
-    color: #b3a18b;
-    border-color: #555;
-  }
-
-  :global([data-theme='dark']) .toggle-btn:hover {
-    background: #333;
-    border-color: #ffc107;
-  }
-
-  :global([data-theme='dark']) input {
-    background: #2a2a2a;
-    border-color: #444;
-    color: #f5f5f5;
-  }
-
   .footer {
     margin-top: 2rem;
     text-align: center;
     font-size: 0.9rem;
-    color: #8b7355;
+    color: var(--text-secondary);
   }
 
   .footer a {
-    color: #ffc107;
+    color: var(--link-accent);
     font-weight: 700;
     text-decoration: none;
   }
@@ -380,7 +371,7 @@ if (Astro.locals.user) {
   }
 
   .error {
-    color: #d32f2f;
+    color: var(--status-danger);
     font-size: 0.85rem;
     text-align: center;
     margin: 0;
@@ -388,11 +379,11 @@ if (Astro.locals.user) {
 
   .signup-note {
     font-size: 0.85rem;
-    color: #8b7355;
-    background: #fff8e1;
+    color: var(--callout-text);
+    background: var(--callout-solid-bg);
     padding: 1rem;
     border-radius: 1rem;
-    border: 1px solid #ffe082;
+    border: 1px solid var(--callout-border);
     line-height: 1.4;
     text-align: center;
   }
@@ -404,7 +395,7 @@ if (Astro.locals.user) {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--modal-overlay);
     backdrop-filter: blur(8px);
     display: none; /* Controlled by JS */
     align-items: center;
@@ -414,7 +405,8 @@ if (Astro.locals.user) {
   }
 
   .modal-card {
-    background: #fff;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
     padding: 2.5rem;
     border-radius: 2rem;
     max-width: 500px;
@@ -440,21 +432,21 @@ if (Astro.locals.user) {
   }
 
   .modal-header h2 {
-    color: #3d2b1f;
+    color: var(--text-primary);
     font-size: 1.75rem;
     font-weight: 800;
   }
 
   .modal-body {
     margin-bottom: 2rem;
-    color: #5d4037;
+    color: var(--text-body);
     line-height: 1.6;
     font-size: 1.1rem;
   }
 
   .modal-confirm-btn {
-    background: #3d2b1f;
-    color: #fff;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
     padding: 1rem 2rem;
     border-radius: 1rem;
     font-weight: 700;
@@ -466,8 +458,8 @@ if (Astro.locals.user) {
   }
 
   .modal-confirm-btn:hover {
-    background: #ffc107;
-    color: #3d2b1f;
+    background: var(--accent-color);
+    color: #1a1a1a;
     transform: translateY(-2px);
   }
 </style>

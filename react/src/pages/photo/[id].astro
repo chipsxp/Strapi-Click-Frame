@@ -178,11 +178,12 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
     display: flex;
     justify-content: center;
     align-items: center;
-    background: #e8ecef;
+    background: var(--img-stage-bg);
+    border: 1px solid var(--border-color);
     border-radius: 1.5rem;
     overflow: hidden;
     margin-bottom: 3rem;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    box-shadow: var(--card-shadow);
   }
 
   .main-image {
@@ -204,11 +205,12 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
 
   .photo-metadata {
     width: 100%;
-    background: #fff;
+    background: var(--card-bg);
+    color: var(--text-primary);
     padding: 3rem;
     border-radius: 1.5rem;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.1);
-    border: 1px solid #dee2e6;
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border-color);
     box-sizing: border-box;
   }
 
@@ -276,31 +278,31 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 2rem;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--border-color);
     padding-bottom: 2rem;
   }
 
   .title-section h1 {
     font-size: 2.5rem;
-    color: #3d2b1f;
+    color: var(--text-primary);
     margin: 0 0 0.5rem 0;
     font-weight: 800;
   }
 
   .title-section .author {
     font-size: 1.1rem;
-    color: #8b7355;
+    color: var(--text-secondary);
     margin: 0;
   }
 
   .author-link {
-    color: #ff9800;
+    color: var(--link-accent);
     text-decoration: none;
     transition: color 0.2s ease;
   }
 
   .author-link:hover {
-    color: #3d2b1f;
+    color: var(--text-primary);
     text-decoration: underline;
   }
 
@@ -320,13 +322,13 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
   }
 
   .munch-badge.classic {
-    background: #fff8e1;
-    color: #ffb300;
+    background: var(--badge-classic-bg);
+    color: var(--badge-classic-text);
   }
 
   .munch-badge.cheddar {
-    background: #fff3e0;
-    color: #f57c00;
+    background: var(--badge-cheddar-bg);
+    color: var(--badge-cheddar-text);
   }
 
   .description-section {
@@ -335,7 +337,7 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
 
   .description-section h3 {
     font-size: 1.2rem;
-    color: #3d2b1f;
+    color: var(--text-primary);
     margin: 0 0 1rem 0;
     font-weight: 700;
   }
@@ -343,7 +345,7 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
   .description-section p {
     font-size: 1.1rem;
     line-height: 1.6;
-    color: #555;
+    color: var(--text-body);
     margin: 0;
   }
 
@@ -360,7 +362,7 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
 
   .detail-item .label {
     font-size: 0.9rem;
-    color: #8b7355;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     font-weight: 600;
@@ -369,11 +371,12 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
   .detail-item .value {
     font-size: 1.1rem;
     font-weight: 600;
-    color: #3d2b1f;
+    color: var(--text-primary);
   }
 
   .flavor-tag {
-    background: #f0f0f0;
+    background: var(--surface-muted);
+    border: 1px solid var(--border-color);
     padding: 0.25rem 0.75rem;
     border-radius: 1rem;
   }

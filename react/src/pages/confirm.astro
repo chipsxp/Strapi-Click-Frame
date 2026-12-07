@@ -160,53 +160,53 @@ if (confirmationToken) {
       background: var(--card-bg, #ffffff);
       padding: 3rem;
       border-radius: 2rem;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      box-shadow: var(--card-shadow);
       width: 100%;
       max-width: 500px;
-      border: 2px solid #f0f0f0;
+      border: 2px solid var(--border-color);
       text-align: center;
     }
 
     .brand h1 {
       font-size: 2.5rem;
-      color: #3d2b1f;
+      color: var(--text-primary);
       margin-bottom: 0.5rem;
       font-weight: 800;
     }
 
     .brand p {
-      color: #8b7355;
+      color: var(--text-secondary);
       font-size: 1.1rem;
       margin-bottom: 2rem;
     }
 
     .hint {
-      color: #8b7355;
+      color: var(--text-secondary);
       font-size: 0.95rem;
       margin-top: 1rem;
     }
 
     .success-box h2,
     .used-box h2 {
-      color: #2e7d32;
+      color: var(--status-success);
       margin-bottom: 1rem;
     }
 
     .success-box .icon,
     .used-box .icon {
       font-size: 4rem;
-      color: #4caf50;
+      color: var(--status-success);
       margin-bottom: 1rem;
     }
 
     .error-box h2 {
-      color: #c62828;
+      color: var(--status-danger);
       margin-bottom: 1rem;
     }
 
     .error-box .icon {
       font-size: 4rem;
-      color: #e53935;
+      color: var(--status-danger);
       margin-bottom: 1rem;
     }
 
@@ -215,8 +215,8 @@ if (confirmationToken) {
       display: inline-block;
       margin-top: 1.5rem;
       padding: 1rem 2rem;
-      background: #3d2b1f;
-      color: white;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
       text-decoration: none;
       border-radius: 1rem;
       font-weight: 700;
@@ -227,12 +227,13 @@ if (confirmationToken) {
     }
 
     .login-btn:hover {
-      background: #ffc107;
-      color: #3d2b1f;
+      background: var(--accent-color);
+      color: #1a1a1a;
     }
 
     .retry-btn:hover {
-      background: #e53935;
+      background: #c62828;
+      color: #ffffff;
     }
 
     .login-btn:disabled {
@@ -243,11 +244,11 @@ if (confirmationToken) {
     .sub-link {
       margin-top: 1.25rem;
       font-size: 0.9rem;
-      color: #8b7355;
+      color: var(--text-secondary);
     }
 
     .sub-link a {
-      color: #d48806;
+      color: var(--link-accent);
       font-weight: 700;
       text-decoration: none;
     }
@@ -261,24 +262,8 @@ if (confirmationToken) {
     }
 
     p {
-      color: #5d4037;
+      color: var(--text-body);
       line-height: 1.6;
-    }
-
-    :global([data-theme='dark']) .confirm-card {
-      border-color: #333;
-    }
-
-    :global([data-theme='dark']) .brand h1 {
-      color: #f5f5f5;
-    }
-
-    :global([data-theme='dark']) p {
-      color: #d7ccc8;
-    }
-
-    :global([data-theme='dark']) .sub-link a {
-      color: #ffc107;
     }
   </style>
 </ClientLayout>

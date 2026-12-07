@@ -4,7 +4,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(61, 43, 31, 0.7);
+  background: var(--modal-overlay, rgba(61, 43, 31, 0.7));
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -27,7 +27,7 @@
 
 .header {
   padding: 1.5rem 2rem;
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--border-color, #eeeeee);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -36,7 +36,7 @@
 .header h2 {
   margin: 0;
   font-size: 1.25rem;
-  color: #3d2b1f;
+  color: var(--text-primary, #3d2b1f);
   font-weight: 800;
 }
 
@@ -44,7 +44,7 @@
   background: none;
   border: none;
   font-size: 2rem;
-  color: #8b7355;
+  color: var(--text-secondary, #6f593e);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -52,7 +52,7 @@
 }
 
 .closeBtn:hover {
-  color: #3d2b1f;
+  color: var(--text-primary, #3d2b1f);
 }
 
 .body {
@@ -61,14 +61,14 @@
 
 .body p {
   margin: 0;
-  color: #5d4037;
+  color: var(--text-body, #4a3b2f);
   font-size: 1.1rem;
   line-height: 1.5;
 }
 
 .footer {
   padding: 1.25rem 2rem;
-  background: #fafafa;
+  background: var(--surface-subtle, #fafafa);
   display: flex;
   justify-content: flex-end;
   gap: 1rem;
@@ -84,26 +84,26 @@
 }
 
 .confirmBtn {
-  background: #3d2b1f;
-  color: #ffffff;
+  background: var(--btn-primary-bg, #3d2b1f);
+  color: var(--btn-primary-text, #ffffff);
   border: none;
 }
 
 .confirmBtn:hover {
-  background: #ffc107;
-  color: #3d2b1f;
+  background: var(--accent-color, #ffc107);
+  color: #1a1a1a;
   transform: translateY(-2px);
 }
 
 .cancelBtn {
   background: transparent;
-  color: #8b7355;
-  border: 2px solid #eeeeee;
+  color: var(--text-secondary, #6f593e);
+  border: 2px solid var(--border-color, #eeeeee);
 }
 
 .cancelBtn:hover {
-  background: #eeeeee;
-  color: #3d2b1f;
+  background: var(--surface-muted, #eeeeee);
+  color: var(--text-primary, #3d2b1f);
 }
 
 @keyframes fadeIn {

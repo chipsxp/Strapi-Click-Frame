@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--modal-overlay, rgba(0, 0, 0, 0.5));
   display: flex;
   justify-content: center;
   align-items: center;
@@ -14,13 +14,14 @@
 
 .modalContent {
   background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #eee);
   padding: 2.5rem;
   border-radius: 1.5rem;
   width: 90%;
   max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  box-shadow: var(--card-shadow, 0 10px 30px rgba(0, 0, 0, 0.1));
   color: var(--text-primary, #333);
 }
 
@@ -28,7 +29,7 @@
   margin-top: 0;
   margin-bottom: 0.5rem;
   font-size: 2rem;
-  color: #d97706; /* Cheddar color */
+  color: var(--callout-accent, #b45309);
 }
 
 .subtitle {
@@ -41,7 +42,7 @@
   display: flex;
   gap: 1rem;
   margin-bottom: 2rem;
-  border-bottom: 2px solid #eee;
+  border-bottom: 2px solid var(--border-color, #eee);
   padding-bottom: 0.5rem;
 }
 
@@ -50,19 +51,19 @@
   border: none;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #999;
+  color: var(--text-secondary, #666);
   cursor: pointer;
   padding: 0.5rem 1rem;
   transition: color 0.2s;
 }
 
 .tab:hover {
-  color: #d97706;
+  color: var(--callout-accent, #b45309);
 }
 
 .activeTab {
-  color: #d97706;
-  border-bottom: 3px solid #d97706;
+  color: var(--callout-accent, #b45309);
+  border-bottom: 3px solid var(--callout-accent, #b45309);
   margin-bottom: -0.7rem;
 }
 
@@ -85,21 +86,22 @@
 .amountInputWrapper {
   display: flex;
   align-items: center;
-  background: #f9f9f9;
-  border: 1px solid #ddd;
+  background: var(--input-bg, #ffffff);
+  border: 1px solid var(--input-border, #ddd);
   border-radius: 0.5rem;
   padding: 0.5rem 1rem;
 }
 
 .currencySymbol {
   font-weight: 700;
-  color: #666;
+  color: var(--text-secondary, #666);
   margin-right: 0.5rem;
 }
 
 .amountInput {
   border: none;
   background: transparent;
+  color: var(--text-primary, #333);
   font-size: 1.2rem;
   font-weight: 700;
   width: 100%;
@@ -107,8 +109,9 @@
 }
 
 .textInput {
-  border: 1px solid #ddd;
-  background: #f9f9f9;
+  border: 1px solid var(--input-border, #ddd);
+  background: var(--input-bg, #ffffff);
+  color: var(--text-primary, #333);
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
   font-size: 1rem;
@@ -116,17 +119,17 @@
 }
 
 .textInput:focus, .amountInputWrapper:focus-within {
-  border-color: #d97706;
+  border-color: var(--callout-accent, #d97706);
 }
 
 .cheddarPromo {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: #fffbeb;
+  background: var(--callout-solid-bg, #fffbeb);
   padding: 1.5rem;
   border-radius: 1rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--callout-border, #fde68a);
   margin-bottom: 1.5rem;
 }
 
@@ -136,18 +139,18 @@
 
 .cheddarText h3 {
   margin: 0 0 0.25rem 0;
-  color: #92400e;
+  color: var(--callout-heading, #92400e);
 }
 
 .cheddarText p {
   margin: 0 0 0.5rem 0;
   font-size: 0.85rem;
-  color: #b45309;
+  color: var(--callout-text, #b45309);
 }
 
 .cheddarText strong {
   font-size: 1.2rem;
-  color: #d97706;
+  color: var(--callout-accent, #d97706);
 }
 
 .anonToggle {
@@ -175,12 +178,12 @@
 .closeBtn {
   background: none;
   border: none;
-  color: #999;
+  color: var(--text-secondary, #666);
   font-weight: 600;
   cursor: pointer;
   padding: 0.5rem 1rem;
 }
 
 .closeBtn:hover {
-  color: #333;
+  color: var(--text-primary, #333);
 }
