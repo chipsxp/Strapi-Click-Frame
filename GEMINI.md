@@ -11,7 +11,7 @@ Two-project monorepo (no root `package.json`):
 | Backend | `photorium/` | Strapi 5.65 (SQLite local, Postgres on Railway) | http://localhost:1337 | https://strapi.chipncheddar.com |
 | Frontend | `react/` | Astro 6 SSR (`@astrojs/node`) + React islands | http://localhost:4321 | https://chipncheddar.com |
 
-Hosting: Railway project `strapi-photorium` (services `Strapi`, `Chipncheddar`, `Postgres`), auto-deploy from `main`. Media: ImageKit. Email: nodemailer (from/reply-to `support@chipncheddar.com`). PayPal stays in sandbox until E2E sign-off; credentials live only in Railway/local `.env`, never in the repo.
+Hosting: Railway project `strapi-photorium` (services `Strapi`, `Chipncheddar`, `Postgres`), auto-deploy from `perf/lighthouse-caching-optimization`. Media: ImageKit. Email: Cloudflare Email Sending REST API (`strapi-provider-email-cloudflare`, from/reply-to `support@chipncheddar.com`). PayPal stays in sandbox until E2E sign-off; credentials live only in Railway/local `.env`, never in the repo.
 
 ## Commands
 ```bash

@@ -26,19 +26,20 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
   },
   email: {
     config: {
-      provider: 'nodemailer',
+      provider: 'strapi-provider-email-cloudflare',
       providerOptions: {
-        host: env('SMTP_HOST', 'smtp.mx.cloudflare.net'),
-        port: env.int('SMTP_PORT', 465),
-        secure: env.bool('SMTP_SECURE', env.int('SMTP_PORT', 465) === 465),
-        auth: {
-          user: env('SMTP_USERNAME', 'api_token'),
-          pass: env('SMTP_PASSWORD'),
-        },
+        accountId: env('CLOUDFLARE_ACCOUNT_ID', ''),
+        apiToken: env('CLOUDFLARE_EMAIL_API_TOKEN', ''),
+        frontendUrl: env(
+          'FRONTEND_URL',
+          process.env.NODE_ENV === 'production'
+            ? 'https://chipncheddar.com'
+            : 'http://localhost:4321'
+        ),
       },
       settings: {
-        defaultFrom: env('SMTP_FROM', 'support@chipncheddar.com'),
-        defaultReplyTo: env('SMTP_REPLYTO', 'support@chipncheddar.com'),
+        defaultFrom: env('EMAIL_FROM', 'ChipnCheddar <support@chipncheddar.com>'),
+        defaultReplyTo: env('EMAIL_REPLY_TO', 'support@chipncheddar.com'),
       },
     },
   },

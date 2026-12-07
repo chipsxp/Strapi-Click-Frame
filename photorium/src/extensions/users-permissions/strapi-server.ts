@@ -183,7 +183,7 @@ export default (plugin: UsersPermissionsPlugin) => {
   // C2/C5 interaction: the plugin's sendConfirmationEmail runs the user through
   // contentAPI.sanitize.output, which strips 'private' fields — and 'email' is
   // private since the C2 fix. The sanitized object then lacks email, so
-  // nodemailer fails with "No recipients defined" and register 400s whenever
+  // the email provider fails without a recipient and register 400s whenever
   // email_confirmation is enabled. Override the service factory (Strapi docs:
   // a plugin service is a factory ({ strapi }) => object of methods; the
   // extension wraps the factory and returns a new factory whose instance gets

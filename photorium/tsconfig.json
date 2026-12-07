@@ -38,7 +38,8 @@
     "src/admin/",
     // Do not include test files
     "**/*.test.*",
-    // Do not include plugins in the server compilation
-    "src/plugins/**"
+    // Do not include plugins or local providers in the server compilation
+    "src/plugins/**",
+    "providers/"
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "name": "strapi-provider-email-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Strapi 5 email provider using the Cloudflare Email Sending REST API",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

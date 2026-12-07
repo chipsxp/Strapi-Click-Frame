@@ -18,7 +18,6 @@
   "dependencies": {
     "@strapi/plugin-cloud": "5.65.0",
     "@strapi/plugin-users-permissions": "5.65.0",
-    "@strapi/provider-email-nodemailer": "5.65.0",
     "@strapi/strapi": "5.65.0",
     "better-sqlite3": "12.10.0",
     "fs-extra": "^11.3.5",
@@ -28,6 +27,7 @@
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.3",
     "strapi-plugin-imagekit": "^1.0.2",
+    "strapi-provider-email-cloudflare": "file:./providers/strapi-provider-email-cloudflare",
     "strapi-provider-upload-imagekit": "^5.11.11",
     "styled-components": "^6.4.1"
   },

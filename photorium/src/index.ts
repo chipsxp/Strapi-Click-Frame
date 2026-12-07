@@ -1,5 +1,179 @@
 import type { Core } from '@strapi/strapi';
 
+interface EmailTemplateFrom {
+  name?: string;
+  email?: string;
+}
+
+interface EmailTemplateOptions {
+  from?: EmailTemplateFrom;
+  response_email?: string;
+  object?: string;
+  message?: string;
+}
+
+interface EmailTemplateEntry {
+  display?: string;
+  icon?: string;
+  options?: EmailTemplateOptions;
+}
+
+interface UsersPermissionsEmailStore {
+  email_confirmation?: EmailTemplateEntry;
+  reset_password?: EmailTemplateEntry;
+  [key: string]: EmailTemplateEntry | undefined;
+}
+
+interface UsersPermissionsAdvancedStore {
+  unique_email?: boolean;
+  allow_register?: boolean;
+  email_confirmation?: boolean;
+  email_reset_password?: string | null;
+  email_confirmation_redirection?: string | null;
+  default_role?: string;
+}
+
+function parseSenderIdentity(rawFrom: string): { name: string; email: string } {
+  const trimmed = rawFrom.trim();
+  const angleMatch = trimmed.match(/^(?:"?([^"<]*)"?\s*)?<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (angleMatch) {
+    return {
+      name: (angleMatch[1] || '').trim() || 'ChipnCheddar',
+      email: angleMatch[2].trim(),
+    };
+  }
+  return {
+    name: 'ChipnCheddar',
+    email: trimmed || 'support@chipncheddar.com',
+  };
+}
+
+function buildDefaultConfirmationTemplate(frontendUrl: string): string {
+  const confirmHref = `${frontendUrl}/confirm?token=<%= CODE %>`;
+  return [
+    '<div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #3d2b1f;">',
+    '  <h2 style="margin-bottom: 12px;">Welcome to ChipnCheddar!</h2>',
+    '  <p style="line-height: 1.6;">Thanks for joining Photorium. Click the button below to confirm your email address and activate your artist stash:</p>',
+    `  <p style="margin: 28px 0;"><a href="${confirmHref}" style="background: #3d2b1f; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: 700; display: inline-block;">Confirm My Stash</a></p>`,
+    '  <p style="font-size: 13px; color: #6d4c41; line-height: 1.5;">If the button doesn&#39;t work, copy and paste this link into your browser:<br />',
+    `  <a href="${confirmHref}" style="color: #8b7355; word-break: break-all;">${confirmHref}</a></p>`,
+    '</div>',
+  ].join('\n');
+}
+
+async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<void> {
+  const rawFrontendUrl =
+    process.env.FRONTEND_URL ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://chipncheddar.com'
+      : 'http://localhost:4321');
+  const frontendUrl = rawFrontendUrl.replace(/\/+$/, '');
+  const sender = parseSenderIdentity(
+    process.env.EMAIL_FROM || 'ChipnCheddar <support@chipncheddar.com>'
+  );
+  const replyTo = (process.env.EMAIL_REPLY_TO || sender.email).trim();
+
+  const pluginStore = strapi.store({
+    type: 'plugin',
+    name: 'users-permissions',
+  });
+
+  const emailStore = (await pluginStore.get({
+    key: 'email',
+  })) as UsersPermissionsEmailStore | null;
+
+  if (emailStore && typeof emailStore === 'object') {
+    let emailUpdated = false;
+
+    const confirmOpts = emailStore.email_confirmation?.options;
+    if (confirmOpts) {
+      if (
+        confirmOpts.from?.email !== sender.email ||
+        confirmOpts.from?.name !== sender.name
+      ) {
+        confirmOpts.from = { name: sender.name, email: sender.email };
+        emailUpdated = true;
+      }
+      if (confirmOpts.response_email !== replyTo) {
+        confirmOpts.response_email = replyTo;
+        emailUpdated = true;
+      }
+      if (!confirmOpts.object || confirmOpts.object === 'Account confirmation') {
+        confirmOpts.object = 'Confirm your ChipnCheddar account';
+        emailUpdated = true;
+      }
+
+      const currentMsg = confirmOpts.message || '';
+      let nextMsg = currentMsg;
+      if (!currentMsg || currentMsg.includes('<%= URL %>')) {
+        nextMsg = buildDefaultConfirmationTemplate(frontendUrl);
+      } else {
+        nextMsg = currentMsg.replace(
+          /https?:\/\/[^\s"'<>]+\/confirm\?token=/gi,
+          `${frontendUrl}/confirm?token=`
+        );
+      }
+      if (nextMsg !== currentMsg) {
+        confirmOpts.message = nextMsg;
+        emailUpdated = true;
+      }
+    }
+
+    const resetOpts = emailStore.reset_password?.options;
+    if (resetOpts) {
+      if (
+        resetOpts.from?.email !== sender.email ||
+        resetOpts.from?.name !== sender.name
+      ) {
+        resetOpts.from = { name: sender.name, email: sender.email };
+        emailUpdated = true;
+      }
+      if (resetOpts.response_email !== replyTo) {
+        resetOpts.response_email = replyTo;
+        emailUpdated = true;
+      }
+    }
+
+    if (emailUpdated) {
+      await pluginStore.set({
+        key: 'email',
+        value: emailStore,
+      });
+      console.log(`✅ Synced Users & Permissions email templates to ${frontendUrl}`);
+    }
+  }
+
+  const advancedStore = (await pluginStore.get({
+    key: 'advanced',
+  })) as UsersPermissionsAdvancedStore | null;
+
+  if (advancedStore && typeof advancedStore === 'object') {
+    const targetRedirect = `${frontendUrl}/confirm`;
+    let advancedUpdated = false;
+
+    if (advancedStore.allow_register !== true) {
+      advancedStore.allow_register = true;
+      advancedUpdated = true;
+    }
+    if (advancedStore.email_confirmation !== true) {
+      advancedStore.email_confirmation = true;
+      advancedUpdated = true;
+    }
+    if (advancedStore.email_confirmation_redirection !== targetRedirect) {
+      advancedStore.email_confirmation_redirection = targetRedirect;
+      advancedUpdated = true;
+    }
+
+    if (advancedUpdated) {
+      await pluginStore.set({
+        key: 'advanced',
+        value: advancedStore,
+      });
+      console.log(`✅ Synced Users & Permissions confirmation redirect to ${targetRedirect}`);
+    }
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -241,6 +415,8 @@ export default {
         }
         console.log('✅ Editor permissions established automatically on bootstrap');
       }
+
+      await syncUsersPermissionsEmailConfig(strapi);
     } catch (e) {
       console.error('Error setting permissions on bootstrap:', e);
     }
