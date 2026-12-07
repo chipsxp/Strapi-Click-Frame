@@ -10,7 +10,7 @@ const STATIC_PATH_PATTERN =
   /^\/(_astro\/|sfx\/|favicon|robots\.txt)|\.(?:png|jpe?g|gif|svg|ico|webp|avif|css|js|mjs|map|woff2?|ttf|mp3|txt)$/i;
 
 const PRIVATE_ROUTE_PATTERN =
-  /^\/(api(\/|$)|dashboard(\/|$)|admin(\/|$)|login(\/|$)|signup(\/|$)|confirm(\/|$))/i;
+  /^\/(api(\/|$)|dashboard(\/|$)|admin(\/|$)|login(\/|$)|signup(\/|$)|confirm(\/|$)|forgot-password(\/|$)|reset-password(\/|$))/i;
 
 const PUBLIC_EDGE_CACHEABLE_PATTERN =
   /^\/($|hash-brown-hub\/?$|search\/?$|photo\/[^/]+\/?$|artist\/[^/]+\/?$)/i;

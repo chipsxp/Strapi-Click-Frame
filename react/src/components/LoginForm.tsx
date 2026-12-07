@@ -33,7 +33,7 @@ export default function LoginForm() {
         toast.dismiss(toastId);
         setIsSubmitting(false);
       }
-    } catch (err: unknown) {
+    } catch (err) {
       console.error(err);
       const msg = err instanceof Error ? err.message : 'Something went wrong';
       setErrorMessage(msg);
@@ -65,21 +65,31 @@ export default function LoginForm() {
           <input 
             type="text" 
             id="identifier" 
+            name="identifier"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             required 
+            autoComplete="username"
+            spellCheck={false}
             placeholder="e.g. potato_king" 
           />
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="password">Secret Recipe (Password)</label>
+          <div className={styles['label-row']}>
+            <label htmlFor="password">Secret Recipe (Password)</label>
+            <a href="/forgot-password" className={styles['forgot-link']}>
+              Forgot your recipe?
+            </a>
+          </div>
           <input 
             type="password" 
             id="password" 
+            name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required 
+            autoComplete="current-password"
             placeholder="••••••••" 
           />
         </div>

@@ -61,6 +61,22 @@ function buildDefaultConfirmationTemplate(frontendUrl: string): string {
   ].join('\n');
 }
 
+function buildDefaultResetPasswordTemplate(frontendUrl: string): string {
+  const resetHref = `${frontendUrl}/reset-password?code=<%= TOKEN %>`;
+  return [
+    '<div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">',
+    '  <h2 style="color: #3d2b1f;">Forgot your Secret Recipe?</h2>',
+    '  <p style="color: #5d4037; line-height: 1.6;">No worries! Click the button below to choose a new password for your ChipnCheddar artist stash:</p>',
+    `  <p style="margin: 30px 0;"><a href="${resetHref}" style="background: #ffc107; color: #3d2b1f; padding: 12px 25px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Reset My Password</a></p>`,
+    '  <p style="font-size: 0.8rem; color: #666; line-height: 1.5;">If the button doesn&#39;t work, copy and paste this link into your browser:<br>',
+    `  <span style="color: #ff9800; word-break: break-all;">${resetHref}</span></p>`,
+    '  <p style="font-size: 0.8rem; color: #666; line-height: 1.5;">If you did not request a password reset, you can safely ignore this email—your current password will remain unchanged.</p>',
+    '  <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">',
+    '  <p style="font-size: 0.8rem; color: #999;">Happy Munching,<br>The Photorium Team</p>',
+    '</div>',
+  ].join('\n');
+}
+
 async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<void> {
   const rawFrontendUrl =
     process.env.FRONTEND_URL ||
@@ -132,6 +148,25 @@ async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<voi
         resetOpts.response_email = replyTo;
         emailUpdated = true;
       }
+      if (!resetOpts.object || resetOpts.object === 'Reset password') {
+        resetOpts.object = 'Reset your ChipnCheddar password';
+        emailUpdated = true;
+      }
+
+      const currentResetMsg = resetOpts.message || '';
+      let nextResetMsg = currentResetMsg;
+      if (!currentResetMsg || currentResetMsg.includes('<%= URL %>')) {
+        nextResetMsg = buildDefaultResetPasswordTemplate(frontendUrl);
+      } else {
+        nextResetMsg = currentResetMsg.replace(
+          /https?:\/\/[^\s"'<>]+\/reset-password\?code=/gi,
+          `${frontendUrl}/reset-password?code=`
+        );
+      }
+      if (nextResetMsg !== currentResetMsg) {
+        resetOpts.message = nextResetMsg;
+        emailUpdated = true;
+      }
     }
 
     if (emailUpdated) {
@@ -149,6 +184,7 @@ async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<voi
 
   if (advancedStore && typeof advancedStore === 'object') {
     const targetRedirect = `${frontendUrl}/confirm`;
+    const targetResetUrl = `${frontendUrl}/reset-password`;
     let advancedUpdated = false;
 
     if (advancedStore.allow_register !== true) {
@@ -163,13 +199,17 @@ async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<voi
       advancedStore.email_confirmation_redirection = targetRedirect;
       advancedUpdated = true;
     }
+    if (advancedStore.email_reset_password !== targetResetUrl) {
+      advancedStore.email_reset_password = targetResetUrl;
+      advancedUpdated = true;
+    }
 
     if (advancedUpdated) {
       await pluginStore.set({
         key: 'advanced',
         value: advancedStore,
       });
-      console.log(`✅ Synced Users & Permissions confirmation redirect to ${targetRedirect}`);
+      console.log(`✅ Synced Users & Permissions auth URLs to ${frontendUrl}`);
     }
   }
 }
@@ -301,6 +341,8 @@ export default {
         const publicUserPerms = [
           'plugin::users-permissions.user.find',
           'plugin::users-permissions.user.findOne',
+          'plugin::users-permissions.auth.forgotPassword',
+          'plugin::users-permissions.auth.resetPassword',
           'api::user-ext.user-ext.publicProfile',
           'api::donation.paypal.createOrder',
           'api::donation.paypal.captureOrder'
