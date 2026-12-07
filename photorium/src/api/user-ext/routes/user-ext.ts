@@ -24,5 +24,13 @@ export default {
         auth: false,
       },
     },
+    {
+      method: 'GET',
+      path: '/user-ext/check-confirmation-token',
+      handler: 'user-ext.checkConfirmationToken',
+      config: {
+        auth: false,
+      },
+    },
   ],
 };

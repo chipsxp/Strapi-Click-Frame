@@ -140,4 +140,27 @@ export default {
       },
     });
   },
+
+  /**
+   * GET /api/user-ext/check-confirmation-token?token=...
+   * Strictly read-only check so /confirm can suppress the button once a one-time
+   * confirmation token has already been consumed, without mutating on GET.
+   */
+  async checkConfirmationToken(ctx: Context) {
+    const query = ctx.query as { token?: string };
+    const token = typeof query?.token === 'string' ? query.token.trim() : '';
+
+    if (!token || !/^[a-f0-9]{20,128}$/i.test(token)) {
+      return ctx.send({ valid: false });
+    }
+
+    const matchCount = await strapi.db.query(USER_UID).count({
+      where: {
+        confirmationToken: token,
+        confirmed: false,
+      },
+    });
+
+    return ctx.send({ valid: matchCount > 0 });
+  },
 };

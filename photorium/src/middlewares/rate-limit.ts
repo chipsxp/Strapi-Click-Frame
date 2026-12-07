@@ -35,7 +35,7 @@ function sweepExpiredBuckets(now: number): void {
 }
 
 function resolveTier(path: string, method: string, defaultMax: number, defaultWindowMs: number): TierRule {
-  if (path.startsWith('/api/auth/')) {
+  if (path.startsWith('/api/auth/') || path.startsWith('/api/user-ext/check-confirmation-token')) {
     return { prefix: 'auth', max: 10, windowMs: 60_000 };
   }
   if (path.startsWith('/api/upload') && method !== 'GET') {

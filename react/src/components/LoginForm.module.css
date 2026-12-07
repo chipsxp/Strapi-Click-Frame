@@ -45,6 +45,34 @@ form {
   gap: 0.5rem;
 }
 
+.toggle-btn {
+  background: transparent;
+  border: 1px solid #c9c3bc;
+  color: #5d4037;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  min-height: 32px;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.toggle-btn:hover {
+  background: #fff8e1;
+  border-color: #ffc107;
+}
+
+.toggle-btn:focus-visible {
+  outline: 3px solid #ffc107;
+  outline-offset: 2px;
+}
+
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.15rem;
+}
+
 .forgot-link {
   font-size: 0.85rem;
   font-weight: 600;
@@ -54,6 +82,16 @@ form {
 
 .forgot-link:hover {
   text-decoration: underline;
+}
+
+:global([data-theme="dark"]) .toggle-btn {
+  color: #b3a18b;
+  border-color: #555;
+}
+
+:global([data-theme="dark"]) .toggle-btn:hover {
+  background: #333;
+  border-color: #ffc107;
 }
 
 :global([data-theme="dark"]) .forgot-link {

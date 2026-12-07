@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 export const POST: APIRoute = async ({ request }) => {
   let body: { token?: string } = {};
   try {
-    body = await request.json();
+    body = (await request.json()) as { token?: string };
   } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
       status: 400,
@@ -11,7 +11,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const { token } = body;
+  const token = typeof body.token === 'string' ? body.token.trim() : '';
   if (!token) {
     return new Response(JSON.stringify({ error: 'Missing confirmation token' }), {
       status: 400,
@@ -31,22 +31,30 @@ export const POST: APIRoute = async ({ request }) => {
       }
     );
 
-    let data: { ok?: boolean; alreadyConfirmed?: boolean; error?: { message?: string } } = {};
+    let data: { ok?: boolean; error?: { message?: string } } = {};
     try {
-      data = await res.json();
+      data = (await res.json()) as { ok?: boolean; error?: { message?: string } };
     } catch {
-      // Strapi sometimes returns an empty body with a 302 redirect.
+      // Strapi returns an empty body with a 302 redirect on successful confirmation.
     }
 
     if (res.status === 302 || res.status === 200 || res.ok || data.ok) {
-      return new Response(
-        JSON.stringify({ success: true, alreadyConfirmed: !!data.alreadyConfirmed }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
+      return new Response(JSON.stringify({ success: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
+    const rawMsg = data.error?.message || '';
+    const alreadyUsed = rawMsg === 'Invalid token';
+
     return new Response(
-      JSON.stringify({ error: data.error?.message || 'Verification failed.' }),
+      JSON.stringify({
+        error: alreadyUsed
+          ? 'This confirmation link has already been used or is no longer valid. If you already confirmed your email, you can log in now.'
+          : rawMsg || 'Verification failed.',
+        alreadyUsed,
+      }),
       { status: res.status || 400, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (error) {

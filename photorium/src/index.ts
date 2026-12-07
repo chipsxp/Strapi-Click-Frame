@@ -344,6 +344,7 @@ export default {
           'plugin::users-permissions.auth.forgotPassword',
           'plugin::users-permissions.auth.resetPassword',
           'api::user-ext.user-ext.publicProfile',
+          'api::user-ext.user-ext.checkConfirmationToken',
           'api::donation.paypal.createOrder',
           'api::donation.paypal.captureOrder'
         ];

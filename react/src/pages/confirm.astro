@@ -1,7 +1,28 @@
 ---
 import ClientLayout from '../layouts/ClientLayout.astro';
 
-const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.url.searchParams.get('token');
+const confirmationToken =
+  Astro.url.searchParams.get('confirmation') || Astro.url.searchParams.get('token');
+
+let tokenIsPending = false;
+if (confirmationToken) {
+  const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
+  try {
+    const checkRes = await fetch(
+      `${strapiUrl}/api/user-ext/check-confirmation-token?token=${encodeURIComponent(confirmationToken)}`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (checkRes.ok) {
+      const checkData = (await checkRes.json()) as { valid?: boolean };
+      tokenIsPending = Boolean(checkData.valid);
+    } else {
+      // Fail-open to button on transient upstream check error; POST still enforces single-use.
+      tokenIsPending = true;
+    }
+  } catch {
+    tokenIsPending = true;
+  }
+}
 ---
 
 <ClientLayout title="Confirming Stash | Photorium">
@@ -9,41 +30,59 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
     <div class="confirm-card">
       <div class="brand">
         <h1>Photorium</h1>
-        <p id="status-text">Almost there! Confirm your stash below.</p>
+        <p id="status-text">
+          {!confirmationToken
+            ? 'Confirmation link incomplete.'
+            : tokenIsPending
+              ? 'Almost there! Confirm your stash below.'
+              : 'This confirmation link is no longer active.'}
+        </p>
       </div>
 
       {!confirmationToken ? (
-        <div class="error-box">
-          <div class="icon">⚠</div>
+        <div class="error-box" role="alert">
+          <div class="icon" aria-hidden="true">⚠</div>
           <h2>Missing Token</h2>
-          <p>Your confirmation link is missing its token. Please check your email or request a new link.</p>
+          <p>Your confirmation link is missing its token. Please check your email or sign up again.</p>
           <a href="/signup" class="retry-btn">Back to Signup</a>
+        </div>
+      ) : !tokenIsPending ? (
+        <div class="used-box" role="status">
+          <div class="icon" aria-hidden="true">✓</div>
+          <h2>Already Confirmed</h2>
+          <p>
+            This one-time confirmation link has already been used (or has expired).
+            If you've confirmed your email, your stash is active—sign in below!
+          </p>
+          <a href="/login" class="login-btn">Log In</a>
+          <p class="sub-link">Need a new account? <a href="/signup">Back to Signup</a></p>
         </div>
       ) : (
         <div id="confirm-box">
           <button
+            type="button"
             id="confirm-btn"
             class="login-btn"
             data-token={confirmationToken}
           >
             Confirm My Stash
           </button>
-          <p class="hint">Clicking confirms your email and activates your account.</p>
+          <p class="hint">Clicking confirms your email once and activates your account.</p>
         </div>
       )}
 
-      <div id="success-box" class="success-box hidden">
-        <div class="icon">✓</div>
+      <div id="success-box" class="success-box hidden" role="status" aria-live="polite">
+        <div class="icon" aria-hidden="true">✓</div>
         <h2>Stash Verified!</h2>
         <p>Your recipe is now official. You can now log in to start sharing your art.</p>
         <a href="/login" class="login-btn">Log In</a>
       </div>
 
-      <div id="error-box" class="error-box hidden">
-        <div class="icon">⚠</div>
-        <h2>Verification Failed</h2>
+      <div id="error-box" class="error-box hidden" role="alert">
+        <div class="icon" aria-hidden="true">⚠</div>
+        <h2 id="error-heading">Verification Failed</h2>
         <p id="error-desc">Something went wrong.</p>
-        <a href="/signup" class="retry-btn">Back to Signup</a>
+        <a id="error-action" href="/login" class="login-btn">Log In</a>
       </div>
     </div>
   </div>
@@ -51,11 +90,16 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
   <script>
     const confirmBtn = document.getElementById('confirm-btn') as HTMLButtonElement | null;
     const confirmBox = document.getElementById('confirm-box');
+    const statusText = document.getElementById('status-text');
     const successBox = document.getElementById('success-box');
     const errorBox = document.getElementById('error-box');
+    const errorHeading = document.getElementById('error-heading');
     const errorDesc = document.getElementById('error-desc');
 
+    let consumed = false;
+
     confirmBtn?.addEventListener('click', async () => {
+      if (consumed) return;
       const token = confirmBtn.dataset.token;
       if (!token) return;
 
@@ -69,22 +113,36 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
           body: JSON.stringify({ token }),
         });
 
-        const data = await res.json().catch(() => ({}));
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          alreadyUsed?: boolean;
+        };
 
         if (res.ok) {
-          confirmBox?.classList.add('hidden');
+          consumed = true;
+          confirmBox?.remove();
+          if (statusText) statusText.textContent = 'Email confirmed!';
           successBox?.classList.remove('hidden');
-        } else {
-          throw new Error(data.error || 'Verification failed.');
+          return;
         }
+
+        if (data.alreadyUsed) {
+          consumed = true;
+          confirmBox?.remove();
+          if (statusText) statusText.textContent = 'This confirmation link was already used.';
+          if (errorHeading) errorHeading.textContent = 'Link Already Used';
+        }
+
+        throw new Error(data.error || 'Verification failed.');
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Verification failed.';
         if (errorDesc) errorDesc.textContent = message;
         confirmBox?.classList.add('hidden');
         errorBox?.classList.remove('hidden');
-      } finally {
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = 'Confirm My Stash';
+        if (!consumed) {
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Confirm My Stash';
+        }
       }
     });
   </script>
@@ -102,7 +160,7 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
       background: var(--card-bg, #ffffff);
       padding: 3rem;
       border-radius: 2rem;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
       width: 100%;
       max-width: 500px;
       border: 2px solid #f0f0f0;
@@ -128,12 +186,14 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
       margin-top: 1rem;
     }
 
-    .success-box h2 {
+    .success-box h2,
+    .used-box h2 {
       color: #2e7d32;
       margin-bottom: 1rem;
     }
 
-    .success-box .icon {
+    .success-box .icon,
+    .used-box .icon {
       font-size: 4rem;
       color: #4caf50;
       margin-bottom: 1rem;
@@ -150,23 +210,25 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
       margin-bottom: 1rem;
     }
 
-    .login-btn, .retry-btn {
+    .login-btn,
+    .retry-btn {
       display: inline-block;
-      margin-top: 2rem;
+      margin-top: 1.5rem;
       padding: 1rem 2rem;
       background: #3d2b1f;
       color: white;
       text-decoration: none;
       border-radius: 1rem;
       font-weight: 700;
-      transition: background 0.2s;
+      transition: background 0.2s, color 0.2s;
       border: none;
       cursor: pointer;
       font-size: 1rem;
     }
 
     .login-btn:hover {
-      background: #4caf50;
+      background: #ffc107;
+      color: #3d2b1f;
     }
 
     .retry-btn:hover {
@@ -178,6 +240,22 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
       cursor: wait;
     }
 
+    .sub-link {
+      margin-top: 1.25rem;
+      font-size: 0.9rem;
+      color: #8b7355;
+    }
+
+    .sub-link a {
+      color: #d48806;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .sub-link a:hover {
+      text-decoration: underline;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -185,6 +263,22 @@ const confirmationToken = Astro.url.searchParams.get('confirmation') || Astro.ur
     p {
       color: #5d4037;
       line-height: 1.6;
+    }
+
+    :global([data-theme='dark']) .confirm-card {
+      border-color: #333;
+    }
+
+    :global([data-theme='dark']) .brand h1 {
+      color: #f5f5f5;
+    }
+
+    :global([data-theme='dark']) p {
+      color: #d7ccc8;
+    }
+
+    :global([data-theme='dark']) .sub-link a {
+      color: #ffc107;
     }
   </style>
 </ClientLayout>

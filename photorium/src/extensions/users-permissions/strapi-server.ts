@@ -44,13 +44,6 @@ type UserControllerSource =
   | UserControllerInstance
   | (({ strapi }: { strapi: Core.Strapi }) => UserControllerInstance);
 
-interface AuthControllerInstance {
-  [action: string]: (ctx: Context, next: Next, returnUser?: boolean) => Promise<void> | void;
-  emailConfirmation: (ctx: Context, next: Next, returnUser?: boolean) => Promise<void>;
-}
-
-type AuthControllerFactory = ({ strapi }: { strapi: Core.Strapi }) => AuthControllerInstance;
-
 interface ConfirmationUserInput {
   id?: number;
   email?: string;
@@ -66,7 +59,6 @@ type UserServiceFactory = ({ strapi }: { strapi: Core.Strapi }) => UserServiceIn
 interface UsersPermissionsPlugin {
   controllers: {
     user: UserControllerSource;
-    auth: AuthControllerFactory;
   };
   services: {
     user: UserServiceFactory;
@@ -137,46 +129,6 @@ export default (plugin: UsersPermissionsPlugin) => {
       };
 
       return baseController;
-    };
-  }
-
-  // Make email confirmation idempotent. Strapi nulls confirmationToken on first
-  // use, so mail scanners / link prefetchers that open the link first make the
-  // real click fail with ValidationError('Invalid token'). Treat exactly that
-  // case as "already confirmed". Every other error is rethrown untouched.
-  //
-  // In Strapi 5, `plugin.controllers.auth` is a controller FACTORY
-  // ({ strapi }) => ({ ...methods }) and @strapi/core's controller registry
-  // instantiates that factory (and caches the instance) on first use.
-  // Assigning a method on the factory function itself is therefore a silent
-  // no-op — the registry only ever calls the factory. The wrapper must
-  // REPLACE the factory and wrap the method on the instantiated controller,
-  // the same pattern as the services.user override below.
-  const originalAuthControllerFactory = plugin.controllers.auth;
-  if (typeof originalAuthControllerFactory === 'function') {
-    plugin.controllers.auth = ({ strapi: s }: { strapi: Core.Strapi }) => {
-      const authController = originalAuthControllerFactory({ strapi: s });
-      const originalEmailConfirmation = authController.emailConfirmation;
-      authController.emailConfirmation = async (
-        ctx: Context,
-        next: Next,
-        returnUser?: boolean
-      ) => {
-        try {
-          await originalEmailConfirmation(ctx, next, returnUser);
-        } catch (err) {
-          const e = err as Error;
-          // Match on the exact message rather than instanceof: keeps the
-          // check robust regardless of which ValidationError class copy the
-          // plugin throws.
-          if (e?.message === 'Invalid token') {
-            ctx.send({ ok: true, alreadyConfirmed: true });
-            return;
-          }
-          throw err;
-        }
-      };
-      return authController;
     };
   }
 

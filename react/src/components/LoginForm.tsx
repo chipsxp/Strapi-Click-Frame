@@ -6,6 +6,7 @@ import styles from './LoginForm.module.css';
 export default function LoginForm() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isErrorModalOpen, setIsErrorModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -78,12 +79,18 @@ export default function LoginForm() {
         <div className={styles.field}>
           <div className={styles['label-row']}>
             <label htmlFor="password">Secret Recipe (Password)</label>
-            <a href="/forgot-password" className={styles['forgot-link']}>
-              Forgot your recipe?
-            </a>
+            <button
+              type="button"
+              className={styles['toggle-btn']}
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
           </div>
           <input 
-            type="password" 
+            type={showPassword ? 'text' : 'password'} 
             id="password" 
             name="password"
             value={password}
@@ -92,6 +99,11 @@ export default function LoginForm() {
             autoComplete="current-password"
             placeholder="••••••••" 
           />
+          <div className={styles['forgot-row']}>
+            <a href="/forgot-password" className={styles['forgot-link']}>
+              Forgot your recipe?
+            </a>
+          </div>
         </div>
 
         <button type="submit" className={styles['submit-btn']} disabled={isSubmitting}>
