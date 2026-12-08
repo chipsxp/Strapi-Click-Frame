@@ -2,6 +2,18 @@
 import ClientLayout from '../layouts/ClientLayout.astro';
 import PhotoGrid from '../components/PhotoGrid';
 import type { StrapiPhoto } from '../types/strapi';
+import SortSelector from '../components/SortSelector.astro';
+import PaginationNav from '../components/PaginationNav.astro';
+import {
+  DEFAULT_PHOTO_PAGE_SIZE,
+  appendStrapiPhotoSort,
+  parsePageParam,
+  resolvePhotoSort,
+  type StrapiPaginatedPhotosResponse,
+  type StrapiPaginationMeta,
+} from '../lib/photo-query';
+
+const { user: currentUser } = Astro.locals;
 
 // Get search query from URL
 const query = Astro.url.searchParams.get('q') || '';
@@ -9,23 +21,39 @@ const query = Astro.url.searchParams.get('q') || '';
 // Fetch Search Results from Strapi
 const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 
-// We'll search in title and description, and also check author names
+const activeSort = resolvePhotoSort(
+  Astro.url.searchParams.get('sort'),
+  currentUser?.preferred_sort
+);
+const currentPage = parsePageParam(Astro.url.searchParams.get('page'));
+
+// We'll search in title, description, and also check categories by name
 let photos: StrapiPhoto[] = [];
+let pagination: StrapiPaginationMeta = {
+  page: currentPage,
+  pageSize: DEFAULT_PHOTO_PAGE_SIZE,
+  pageCount: 1,
+  total: 0,
+};
 
 if (query.trim()) {
   const params = new URLSearchParams();
   params.append('populate[0]', 'image');
   params.append('populate[1]', 'author');
   params.append('populate[2]', 'categories');
-  params.append('pagination[pageSize]', '24');
+  appendStrapiPhotoSort(params, activeSort);
+  params.append('pagination[page]', String(currentPage));
+  params.append('pagination[pageSize]', String(DEFAULT_PHOTO_PAGE_SIZE));
   params.append('filters[$or][0][title][$containsi]', query);
   params.append('filters[$or][1][description][$containsi]', query);
   params.append('filters[$or][2][categories][name][$containsi]', query);
-  
-  const searchUrl = `${strapiUrl}/api/photos?${params.toString()}`;
-  const res = await fetch(searchUrl);
-  const json = await res.json();
+
+  const res = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
+  const json = (await res.json()) as StrapiPaginatedPhotosResponse;
   photos = json.data || [];
+  if (json.meta?.pagination) {
+    pagination = json.meta.pagination;
+  }
 }
 ---
 
@@ -33,7 +61,8 @@ if (query.trim()) {
   <div class="search-results-container">
     <header class="search-header">
       <h1>Results for "{query}"</h1>
-      <p class="stats">{photos.length} photos found</p>
+      <p class="stats">{pagination.total} photos found</p>
+      <SortSelector currentSort={activeSort} isLoggedIn={Boolean(currentUser)} id="search-sort-select" />
     </header>
 
     {photos.length > 0 ? (
@@ -46,6 +75,14 @@ if (query.trim()) {
         <a href="/" class="back-link">Back to Galleries</a>
       </div>
     )}
+
+    <PaginationNav
+      page={pagination.page}
+      pageSize={pagination.pageSize}
+      pageCount={pagination.pageCount}
+      total={pagination.total}
+      currentUrl={Astro.url}
+    />
   </div>
 </ClientLayout>
 

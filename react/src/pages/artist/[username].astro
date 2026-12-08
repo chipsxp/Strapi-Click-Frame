@@ -8,6 +8,15 @@ import {
   resolvePublicMediaUrl,
   transformImageKitUrl,
 } from '../../lib/imagekit';
+import SortSelector from '../../components/SortSelector.astro';
+import PaginationNav from '../../components/PaginationNav.astro';
+import {
+  DEFAULT_PHOTO_PAGE_SIZE,
+  appendStrapiPhotoSort,
+  parsePageParam,
+  resolvePhotoSort,
+  type StrapiPaginatedPhotosResponse,
+} from '../../lib/photo-query';
 
 const { username } = Astro.params;
 const { user: currentUser } = Astro.locals;
@@ -30,11 +39,31 @@ const isFollowing = currentUser ? currentUser.following?.some((u: { documentId?:
 const isSelf = currentUser?.documentId === artist.documentId;
 
 // 2. Fetch the user's photos by documentId
-const photosRes = await fetch(
-  `${strapiUrl}/api/photos?filters[author][documentId][$eq]=${encodeURIComponent(artist.documentId)}&populate[0]=image&sort=createdAt:desc`
+const activeSort = resolvePhotoSort(
+  Astro.url.searchParams.get('sort'),
+  currentUser?.preferred_sort
 );
-const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
+const currentPage = parsePageParam(Astro.url.searchParams.get('page'));
+
+const photoParams = new URLSearchParams();
+photoParams.append('filters[author][documentId][$eq]', artist.documentId);
+photoParams.append('populate[0]', 'image');
+appendStrapiPhotoSort(photoParams, activeSort);
+photoParams.append('pagination[page]', String(currentPage));
+photoParams.append('pagination[pageSize]', String(DEFAULT_PHOTO_PAGE_SIZE));
+
+const photosRes = await fetch(`${strapiUrl}/api/photos?${photoParams.toString()}`);
+const photosJson = (await photosRes.json()) as StrapiPaginatedPhotosResponse;
 const photos: StrapiPhoto[] = photosJson.data || [];
+const pagination = photosJson.meta?.pagination ?? {
+  page: currentPage,
+  pageSize: DEFAULT_PHOTO_PAGE_SIZE,
+  pageCount: 1,
+  total: photos.length,
+};
+
+// Always use the true DB count rather than the current page slice length
+const totalArtistPhotos = artist.photosCount ?? pagination.total;
 
 const rawAvatarUrl = resolvePublicMediaUrl(
   artist.avatar?.url || artist.avatar?.data?.attributes?.url,
@@ -68,7 +97,7 @@ const avatarUrl = transformImageKitUrl(rawAvatarUrl, 'w-300,c-at_max,q-80,f-auto
 
       <div class="stats-mini">
         <div class="stat-item">
-          <span class="value">{photos.length}</span>
+          <span class="value">{totalArtistPhotos}</span>
           <span class="label">Photos</span>
         </div>
         <div class="stat-item">
@@ -96,7 +125,10 @@ const avatarUrl = transformImageKitUrl(rawAvatarUrl, 'w-300,c-at_max,q-80,f-auto
     </header>
 
     <main class="artist-stash">
-      <h2 class="stash-title">The Stash</h2>
+      <div class="stash-header">
+        <h2 class="stash-title">The Stash</h2>
+        <SortSelector currentSort={activeSort} isLoggedIn={Boolean(currentUser)} id="artist-sort-select" />
+      </div>
       
       <div class="photo-grid">
         {photos.length > 0 ? (
@@ -137,6 +169,14 @@ const avatarUrl = transformImageKitUrl(rawAvatarUrl, 'w-300,c-at_max,q-80,f-auto
           </div>
         )}
       </div>
+
+      <PaginationNav
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        pageCount={pagination.pageCount}
+        total={totalArtistPhotos}
+        currentUrl={Astro.url}
+      />
     </main>
   </div>
 </ClientLayout>
@@ -233,10 +273,19 @@ const avatarUrl = transformImageKitUrl(rawAvatarUrl, 'w-300,c-at_max,q-80,f-auto
     margin-top: 4rem;
   }
 
+  .stash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
   .stash-title {
     font-size: 2rem;
     color: var(--text-primary);
-    margin-bottom: 2rem;
+    margin-bottom: 0;
     font-weight: 800;
     border-bottom: 3px solid #ffc107;
     padding-bottom: 0.5rem;

@@ -136,6 +136,18 @@
       "default": 0,
       "min": 0
     },
+    "preferred_sort": {
+      "type": "enumeration",
+      "enum": [
+        "newest",
+        "oldest",
+        "most_chips",
+        "most_cheddar",
+        "most_views",
+        "title_asc"
+      ],
+      "default": "newest"
+    },
     "following": {
       "type": "relation",
       "relation": "manyToMany",

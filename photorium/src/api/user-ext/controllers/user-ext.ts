@@ -11,10 +11,35 @@ interface UpdateMeBody {
   username?: string;
   real_name?: string;
   avatar?: number | null;
+  preferred_sort?: string;
+}
+
+interface UpdateMeData {
+  bio?: string;
+  nickname?: string;
+  username?: string;
+  real_name?: string;
+  avatar?: number | null;
+  preferred_sort?: PhotoSortOption;
 }
 
 interface ToggleFollowBody {
   targetUserDocumentId?: string;
+}
+
+const ALLOWED_SORT_OPTIONS = [
+  'newest',
+  'oldest',
+  'most_chips',
+  'most_cheddar',
+  'most_views',
+  'title_asc',
+] as const;
+
+type PhotoSortOption = (typeof ALLOWED_SORT_OPTIONS)[number];
+
+function isPhotoSortOption(value: string): value is PhotoSortOption {
+  return (ALLOWED_SORT_OPTIONS as readonly string[]).includes(value);
 }
 
 const USER_UID = 'plugin::users-permissions.user';
@@ -32,13 +57,16 @@ export default {
     }
 
     const body = (ctx.request.body as UpdateMeBody | undefined) ?? {};
-    const data: UpdateMeBody = {};
+    const data: UpdateMeData = {};
 
     if (typeof body.bio === 'string') data.bio = body.bio;
     if (typeof body.nickname === 'string') data.nickname = body.nickname;
     if (typeof body.username === 'string') data.username = body.username;
     if (typeof body.real_name === 'string') data.real_name = body.real_name;
     if (typeof body.avatar === 'number' || body.avatar === null) data.avatar = body.avatar;
+    if (typeof body.preferred_sort === 'string' && isPhotoSortOption(body.preferred_sort)) {
+      data.preferred_sort = body.preferred_sort;
+    }
 
     const updated = await strapi.documents(USER_UID).update({
       documentId: user.documentId,
@@ -120,13 +148,18 @@ export default {
       return ctx.notFound('Artist not found.');
     }
 
-    const followersCount = await strapi.documents(USER_UID).count({
-      filters: { following: { documentId: artist.documentId } },
-    });
-
-    const followingCount = await strapi.documents(USER_UID).count({
-      filters: { followers: { documentId: artist.documentId } },
-    });
+    const [followersCount, followingCount, photosCount] = await Promise.all([
+      strapi.documents(USER_UID).count({
+        filters: { following: { documentId: artist.documentId } },
+      }),
+      strapi.documents(USER_UID).count({
+        filters: { followers: { documentId: artist.documentId } },
+      }),
+      strapi.documents('api::photo.photo').count({
+        filters: { author: { documentId: artist.documentId } },
+        status: 'published',
+      }),
+    ]);
 
     return ctx.send({
       data: {
@@ -137,6 +170,7 @@ export default {
         avatar: artist.avatar,
         followersCount,
         followingCount,
+        photosCount,
       },
     });
   },

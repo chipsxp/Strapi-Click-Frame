@@ -1415,6 +1415,10 @@ export interface PluginUsersPermissionsUser
         minLength: 6;
       }>;
     photos: Schema.Attribute.Relation<'oneToMany', 'api::photo.photo'>;
+    preferred_sort: Schema.Attribute.Enumeration<
+      ['newest', 'oldest', 'most_chips', 'most_cheddar', 'most_views', 'title_asc']
+    > &
+      Schema.Attribute.DefaultTo<'newest'>;
     provider: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     reactions: Schema.Attribute.Relation<'oneToMany', 'api::reaction.reaction'>;

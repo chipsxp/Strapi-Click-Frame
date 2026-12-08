@@ -1,0 +1,78 @@
+---
+import { PHOTO_SORT_OPTIONS, type PhotoSortOption } from '../lib/photo-query';
+
+interface Props {
+  currentSort: PhotoSortOption;
+  isLoggedIn?: boolean;
+  id?: string;
+}
+
+const { currentSort, isLoggedIn = false, id = 'gallery-sort-select' } = Astro.props;
+---
+<div class="sort-control">
+  <label for={id} class="sort-label">Sort by</label>
+  <select
+    id={id}
+    class="sort-select"
+    data-gallery-sort
+    data-logged-in={isLoggedIn ? 'true' : 'false'}
+  >
+    {PHOTO_SORT_OPTIONS.map((opt) => (
+      <option value={opt.value} selected={opt.value === currentSort}>
+        {opt.label}
+      </option>
+    ))}
+  </select>
+</div>
+<script>
+  document.querySelectorAll<HTMLSelectElement>('select[data-gallery-sort]').forEach((select) => {
+    select.addEventListener('change', async () => {
+      const nextSort = select.value;
+      const isLoggedIn = select.dataset.loggedIn === 'true';
+      if (isLoggedIn) {
+        try {
+          await fetch('/api/update-profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ preferred_sort: nextSort }),
+          });
+        } catch {
+          // Proceed with URL navigation even if background preference save fails
+        }
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set('sort', nextSort);
+      url.searchParams.delete('page');
+      window.location.assign(url.toString());
+    });
+  });
+</script>
+<style>
+  .sort-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .sort-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .sort-select {
+    padding: 0.55rem 1rem;
+    border-radius: 1rem;
+    border: 1px solid var(--border-color);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+  }
+  .sort-select:focus {
+    outline: none;
+    border-color: var(--accent-color);
+  }
+</style>

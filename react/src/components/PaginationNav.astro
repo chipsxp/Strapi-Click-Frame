@@ -1,0 +1,95 @@
+---
+interface Props {
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  total: number;
+  currentUrl: URL;
+}
+
+const { page, pageSize, pageCount, total, currentUrl } = Astro.props;
+
+const buildPageHref = (targetPage: number): string => {
+  const next = new URL(currentUrl.toString());
+  if (targetPage <= 1) {
+    next.searchParams.delete('page');
+  } else {
+    next.searchParams.set('page', String(targetPage));
+  }
+  return `${next.pathname}${next.search}`;
+};
+
+const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+const rangeEnd = Math.min(page * pageSize, total);
+---
+{total > 0 && (
+  <nav class="pagination-bar" aria-label="Gallery pagination">
+    <p class="pagination-summary">
+      Showing <strong>{rangeStart}–{rangeEnd}</strong> of <strong>{total}</strong> photos
+    </p>
+    {pageCount > 1 && (
+      <div class="pagination-controls">
+        {page > 1 ? (
+          <a href={buildPageHref(page - 1)} class="page-btn">← Previous</a>
+        ) : (
+          <span class="page-btn disabled" aria-disabled="true">← Previous</span>
+        )}
+        <span class="page-indicator">
+          Page <strong>{page}</strong> of <strong>{pageCount}</strong>
+        </span>
+        {page < pageCount ? (
+          <a href={buildPageHref(page + 1)} class="page-btn">Next →</a>
+        ) : (
+          <span class="page-btn disabled" aria-disabled="true">Next →</span>
+        )}
+      </div>
+    )}
+  </nav>
+)}
+<style>
+  .pagination-bar {
+    max-width: 1400px;
+    margin: 2.5rem auto 1rem;
+    padding: 1.25rem 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-top: 1px solid var(--border-color);
+  }
+  .pagination-summary {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+  }
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .page-indicator {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+  }
+  .page-btn {
+    padding: 0.6rem 1.25rem;
+    border-radius: 1rem;
+    background: var(--surface-muted);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+  .page-btn:hover:not(.disabled) {
+    background: var(--accent-color);
+    color: #1a1a1a;
+    border-color: transparent;
+  }
+  .page-btn.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+</style>

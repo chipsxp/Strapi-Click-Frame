@@ -1,6 +1,14 @@
 import type { APIRoute } from 'astro';
 import { invalidateCachedSession } from '../../lib/session-cache';
 
+interface UpdateProfilePayload {
+  bio?: string;
+  nickname?: string;
+  avatar?: number | null;
+  username?: string;
+  preferred_sort?: string;
+}
+
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
   const jwt = cookies.get('strapi_jwt')?.value;
   const user = locals.user;
@@ -10,8 +18,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   }
 
   try {
-    const body = await request.json();
-    const { bio, nickname, avatar, username } = body;
+    const body = (await request.json()) as UpdateProfilePayload;
+    const { bio, nickname, avatar, username, preferred_sort } = body;
 
     const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 
@@ -27,6 +35,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         nickname,
         avatar,
         username,
+        preferred_sort,
       }),
     });
 

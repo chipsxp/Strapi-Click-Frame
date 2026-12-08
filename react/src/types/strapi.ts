@@ -1,5 +1,7 @@
 // Strict TypeScript types for Strapi content types
 
+import type { PhotoSortOption } from '../lib/photo-query';
+
 export interface StrapiPhoto {
   id: number;
   documentId: string;
@@ -47,6 +49,7 @@ export interface StrapiUser {
   avatar?: StrapiMedia;
   cheddar_munch_balance?: number;
   classic_munch_given_total?: number;
+  preferred_sort?: PhotoSortOption;
   following?: StrapiUser[];
   followers?: StrapiUser[];
   role?: {
@@ -64,6 +67,7 @@ export interface PublicArtistProfile {
   avatar?: StrapiMedia;
   followersCount: number;
   followingCount: number;
+  photosCount?: number;
 }
 
 export interface StrapiCategory {

@@ -13,20 +13,35 @@ import {
   resolvePublicMediaUrl,
   transformImageKitUrl,
 } from '../lib/imagekit';
+import SortSelector from '../components/SortSelector.astro';
+import PaginationNav from '../components/PaginationNav.astro';
+import {
+  DEFAULT_PHOTO_PAGE_SIZE,
+  appendStrapiPhotoSort,
+  parsePageParam,
+  resolvePhotoSort,
+  type StrapiPaginatedPhotosResponse,
+  type StrapiPaginationMeta,
+} from '../lib/photo-query';
 
 const { user: currentUser, token } = Astro.locals;
 
 // Get active filters from URL
 const categoryParam = Astro.url.searchParams.get('category');
 const feedParam = Astro.url.searchParams.get('feed') || 'discovery';
+const explicitSortParam = Astro.url.searchParams.get('sort');
+
+const activeSort = resolvePhotoSort(explicitSortParam, currentUser?.preferred_sort);
+const currentPage = parsePageParam(Astro.url.searchParams.get('page'));
 
 const strapiUrl = import.meta.env.STRAPI_URL || 'http://127.0.0.1:1337';
 const params = new URLSearchParams();
 params.append('populate[0]', 'image');
 params.append('populate[1]', 'author');
 params.append('populate[2]', 'categories');
-params.append('sort', 'createdAt:desc');
-params.append('pagination[pageSize]', '24');
+appendStrapiPhotoSort(params, activeSort);
+params.append('pagination[page]', String(currentPage));
+params.append('pagination[pageSize]', String(DEFAULT_PHOTO_PAGE_SIZE));
 
 if (categoryParam) {
   params.append('filters[categories][slug][$eq]', categoryParam);
@@ -47,26 +62,48 @@ if (feedParam === 'following' && currentUser) {
   }
 }
 
-const fetchPhotos = async (): Promise<StrapiPhoto[]> => {
-  if (skipPhotoFetch) return [];
+const fetchPhotosPage = async (): Promise<{
+  photos: StrapiPhoto[];
+  pagination: StrapiPaginationMeta;
+}> => {
+  const emptyMeta: StrapiPaginationMeta = {
+    page: currentPage,
+    pageSize: DEFAULT_PHOTO_PAGE_SIZE,
+    pageCount: 1,
+    total: 0,
+  };
+  if (skipPhotoFetch) return { photos: [], pagination: emptyMeta };
   try {
     const photosRes = await fetch(`${strapiUrl}/api/photos?${params.toString()}`);
-    if (!photosRes.ok) return [];
-    const photosJson = (await photosRes.json()) as { data?: StrapiPhoto[] };
-    return photosJson.data || [];
+    if (!photosRes.ok) return { photos: [], pagination: emptyMeta };
+    const photosJson = (await photosRes.json()) as StrapiPaginatedPhotosResponse;
+    const list = photosJson.data || [];
+    return {
+      photos: list,
+      pagination: photosJson.meta?.pagination ?? { ...emptyMeta, total: list.length },
+    };
   } catch (error) {
     console.error('[Feed] Error fetching photos:', error);
-    return [];
+    return { photos: [], pagination: emptyMeta };
   }
 };
 
 // Execute all SSR data dependencies in parallel instead of a 4-step sequential waterfall
-const [photos, topCategories, profileConfig, stats] = await Promise.all([
-  fetchPhotos(),
+const [{ photos, pagination }, topCategories, profileConfig, stats] = await Promise.all([
+  fetchPhotosPage(),
   fetchCachedTopCategories(strapiUrl),
   fetchCachedProfileConfig(strapiUrl),
   fetchCommunityStats(strapiUrl, token),
 ]);
+
+const buildFilterHref = (nextFeed: string, nextCategory?: string | null): string => {
+  const q = new URLSearchParams();
+  if (nextFeed && nextFeed !== 'discovery') q.set('feed', nextFeed);
+  if (nextCategory) q.set('category', nextCategory);
+  if (explicitSortParam) q.set('sort', activeSort);
+  const qs = q.toString();
+  return qs ? `/?${qs}` : '/';
+};
 
 const totalUsers = stats?.community.total_users || 0;
 const totalMunching = stats?.community.total_munching || 0;
@@ -109,20 +146,31 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
   </div>
 
   <div class="flavor-bar-wrapper">
-    <div class="flavor-bar">
-      <a href="/" class={!categoryParam ? "active" : ""}>All Flavors</a>
-      {topCategories.map((cat) => (
-        <a 
-          href={`/?category=${cat.slug}`} 
-          class={categoryParam === cat.slug ? "active" : ""}
-        >
-          {cat.name}
-        </a>
-      ))}
+    <div class="flavor-bar-row">
+      <div class="flavor-bar">
+        <a href={buildFilterHref(feedParam, null)} class={!categoryParam ? "active" : ""}>All Flavors</a>
+        {topCategories.map((cat) => (
+          <a
+            href={buildFilterHref(feedParam, cat.slug)}
+            class={categoryParam === cat.slug ? "active" : ""}
+          >
+            {cat.name}
+          </a>
+        ))}
+      </div>
+      <SortSelector currentSort={activeSort} isLoggedIn={Boolean(currentUser)} />
     </div>
   </div>
 
-	<PhotoGrid client:load photos={photos} />
+  <PhotoGrid client:load photos={photos} />
+
+  <PaginationNav
+    page={pagination.page}
+    pageSize={pagination.pageSize}
+    pageCount={pagination.pageCount}
+    total={pagination.total}
+    currentUrl={Astro.url}
+  />
 
   <script is:inline define:vars={{ feedParam }}>
     if (feedParam === 'following') {
@@ -138,12 +186,20 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
     padding: 0 2rem;
   }
   
+  .flavor-bar-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+  
   .flavor-bar {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border-color);
   }
   
   .flavor-bar a {

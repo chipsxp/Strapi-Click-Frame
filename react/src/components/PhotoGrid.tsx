@@ -19,6 +19,11 @@ interface Props {
 
 export default function PhotoGrid({ photos }: Props) {
   const [localPhotos, setLocalPhotos] = React.useState(photos);
+
+  React.useEffect(() => {
+    setLocalPhotos(photos);
+  }, [photos]);
+
   const [errorModal, setErrorModal] = React.useState<{ show: boolean; message: string }>({
     show: false,
     message: '',

@@ -2,6 +2,16 @@
 import ClientLayout from "../layouts/ClientLayout.astro";
 import type { StrapiPhoto, StrapiCategory, StrapiMedia } from "../types/strapi";
 import { resolvePublicMediaUrl } from "../lib/imagekit";
+import SortSelector from "../components/SortSelector.astro";
+import PaginationNav from "../components/PaginationNav.astro";
+import {
+  DEFAULT_PHOTO_PAGE_SIZE,
+  PHOTO_SORT_OPTIONS,
+  appendStrapiPhotoSort,
+  parsePageParam,
+  resolvePhotoSort,
+  type StrapiPaginatedPhotosResponse,
+} from "../lib/photo-query";
 
 const { user: initialUser, token } = Astro.locals;
 
@@ -31,8 +41,22 @@ const categoriesUrl =
     ? `${strapiUrl}/api/categories?sort=name:asc`
     : `${strapiUrl}/api/categories?filters[user][id][$eq]=${user.id}&sort=name:asc`;
 
+const activeSort = resolvePhotoSort(
+  Astro.url.searchParams.get("sort"),
+  user.preferred_sort
+);
+const currentPage = parsePageParam(Astro.url.searchParams.get("page"));
+
+const photoParams = new URLSearchParams();
+photoParams.append("filters[author][id][$eq]", String(user.id));
+photoParams.append("populate[0]", "image");
+photoParams.append("populate[1]", "categories");
+appendStrapiPhotoSort(photoParams, activeSort);
+photoParams.append("pagination[page]", String(currentPage));
+photoParams.append("pagination[pageSize]", String(DEFAULT_PHOTO_PAGE_SIZE));
+
 const [response, categoriesRes] = await Promise.all([
-  fetch(`${strapiUrl}/api/photos?filters[author][id][$eq]=${user.id}&populate[0]=image`, {
+  fetch(`${strapiUrl}/api/photos?${photoParams.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
   }),
   fetch(categoriesUrl, {
@@ -40,8 +64,14 @@ const [response, categoriesRes] = await Promise.all([
   }),
 ]);
 
-const photosJson = (await response.json()) as { data: StrapiPhoto[] };
+const photosJson = (await response.json()) as StrapiPaginatedPhotosResponse;
 const photos: StrapiPhoto[] = photosJson.data || [];
+const pagination = photosJson.meta?.pagination ?? {
+  page: currentPage,
+  pageSize: DEFAULT_PHOTO_PAGE_SIZE,
+  pageCount: 1,
+  total: photos.length,
+};
 
 const categoriesJson = (await categoriesRes.json()) as { data: StrapiCategory[] };
 const categories: StrapiCategory[] = categoriesJson.data || [];
@@ -76,6 +106,10 @@ const resolveImageUrl = (url: string | undefined | null) =>
         </p>
 
         <div class="stats-mini">
+          <div class="stat-item">
+            <span class="value">{pagination.total}</span>
+            <span class="label">Photos</span>
+          </div>
           <div class="stat-item">
             <span class="value">{user.classic_munch_given_total || 0}</span>
             <span class="label">Given</span>
@@ -119,10 +153,13 @@ const resolveImageUrl = (url: string | undefined | null) =>
       </div>
 
       <header class="section-header">
-        <h1>Your Stash</h1>
-        <button id="open-upload-btn" class="primary-btn"
-          >Toss in the Fryer</button
-        >
+        <h1>Your Stash ({pagination.total})</h1>
+        <div class="stash-header-actions">
+          <SortSelector currentSort={activeSort} isLoggedIn={true} id="dashboard-sort-select" />
+          <button id="open-upload-btn" class="primary-btn"
+            >Toss in the Fryer</button
+          >
+        </div>
       </header>
 
       <div class="photo-grid">
@@ -180,6 +217,14 @@ const resolveImageUrl = (url: string | undefined | null) =>
           )
         }
       </div>
+
+      <PaginationNav
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        pageCount={pagination.pageCount}
+        total={pagination.total}
+        currentUrl={Astro.url}
+      />
     </main>
 
     <!-- Global Confirmation Modal -->
@@ -266,6 +311,19 @@ const resolveImageUrl = (url: string | undefined | null) =>
             <textarea name="bio" placeholder="Tell your story..."
               >{user.bio || ""}</textarea
             >
+          </div>
+          <div class="field">
+            <label>Default Gallery Sort</label>
+            <select name="preferred_sort">
+              {PHOTO_SORT_OPTIONS.map((opt) => (
+                <option
+                  value={opt.value}
+                  selected={opt.value === (user.preferred_sort || "newest")}
+                >
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div class="actions">
             <button type="button" id="close-profile-btn" class="secondary-btn"
@@ -563,6 +621,7 @@ const resolveImageUrl = (url: string | undefined | null) =>
           nickname: formData.get("nickname"),
           bio: formData.get("bio"),
           avatar: avatarId || undefined,
+          preferred_sort: formData.get("preferred_sort"),
         }),
       });
 
@@ -1004,6 +1063,13 @@ const resolveImageUrl = (url: string | undefined | null) =>
     color: var(--text-primary);
   }
 
+  .stash-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
   .photo-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1181,6 +1247,7 @@ const resolveImageUrl = (url: string | undefined | null) =>
   }
 
   .field input,
+  .field select,
   .field textarea {
     padding: 1rem;
     border-radius: 0.75rem;
