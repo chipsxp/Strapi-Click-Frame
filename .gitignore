@@ -66,7 +66,7 @@ graphify-out/
 .agents/
 .cursor/
 .continue/
-.github/copilot-instructions.md
+.github/
 
 # Docs maintained locally only (issue/PR records live on GitHub)
 /docs/
@@ -83,3 +83,5 @@ photos_full.json
 # Strapi Uploads (keep gitkeep but ignore contents)
 photorium/public/uploads/*
 !photorium/public/uploads/.gitkeep
+.github/copilot-instructions.md
+.github/copilot-instructions.md

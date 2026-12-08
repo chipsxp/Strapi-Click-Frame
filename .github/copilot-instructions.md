@@ -33,3 +33,10 @@ cd react && npx astro check && npm run build
 - **Strict TS**: no `any`, no `unknown` annotations, no `as unknown as`.
 - **Client code** never hardcodes backend URLs; use same-origin Astro API routes or `PUBLIC_STRAPI_URL`.
 - Do not edit `dist/`, `.tmp/`, `node_modules/`. `/docs/` is local-only.
+
+<!-- mermaid-ai-skills:start -->
+## Mermaid Diagrams
+
+When the user asks to create, edit, or visualize a diagram, follow the
+instructions in `.github/instructions/mermaid.instructions.md`.
+<!-- mermaid-ai-skills:end -->
