@@ -1,0 +1,95 @@
+# OS-specific files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+.Spotlight-V100
+.Trashes
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+# Node / Packages
+node_modules/
+dist/
+build/
+.cache/
+.tmp/
+*.log
+*.seed
+*.pid
+.tsbuildinfo
+.eslintcache
+
+# Databases
+*.sql
+*.sqlite
+*.sqlite3
+photorium/data/
+
+# Environment and Secrets (CRITICAL)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+photorium/.env
+react/.env
+.env.bak
+.env.*.bak
+license.txt
+exports/
+.strapi/
+.strapi-updater.json
+.strapi-cloud.json
+gha-creds-*.json
+
+# Server config containing credentials/paths (M4)
+.htaccess
+**/.htaccess
+
+# AI Assistants & Local Tools (EXCLUDE FROM REPO)
+.claude/
+.cline/
+.gemini/
+.vscode/
+graphify-out/
+.graphify_python
+.abacusai/
+.agents/
+.cursor/
+.continue/
+.github/
+
+# Git internals (critical with --no-gitignore)
+.git/
+
+# Astro specific
+.astro/
+react/.astro/
+
+# Local Data Dumps / Debugging
+photos_debug.json
+photos_dump.json
+photos_full.json
+
+# Strapi Uploads (ignore contents, keep gitkeep)
+photorium/public/uploads/*
+!photorium/public/uploads/.gitkeep
+
+# 3rd-party scraped reference docs (not project development history)
+docs/Full-Strapi-LLM/
+# Re-include project docs for graphify only (git still ignores them via .gitignore /docs/)
+# Keeps the docs/concept/rationale nodes alive across `graphify update .` and the post-commit hook.
+!/docs/
+!/docs/**
+# ...while still excluding the 3rd-party scraped reference docs
+docs/Full-Strapi-LLM/
+docs/Scraped-Strapi/
