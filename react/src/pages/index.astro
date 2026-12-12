@@ -110,6 +110,9 @@ const totalMunching = stats?.community.total_munching || 0;
 const totalPhotos = stats?.community.total_photos || 0;
 
 const coverImages = profileConfig?.cover_images?.map((img) => img.url) || [];
+const avatarImage = profileConfig?.avatar_image
+  ? resolvePublicMediaUrl(profileConfig.avatar_image.url, '')
+  : '';
 const defaultCoverUrl =
   'https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop';
 const rawHeroUrl =
@@ -131,6 +134,7 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
     userCount={totalUsers}
     munchingCount={totalMunching}
     coverImages={coverImages}
+    avatarImage={avatarImage}
     currentPath={Astro.url.pathname}
   />
   

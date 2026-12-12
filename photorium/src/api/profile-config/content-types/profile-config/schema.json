@@ -16,6 +16,12 @@
       "multiple": true,
       "allowedTypes": ["images"],
       "required": true
+    },
+    "avatar_image": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
     }
   }
 }

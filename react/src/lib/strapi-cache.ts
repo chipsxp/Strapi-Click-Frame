@@ -86,7 +86,7 @@ export async function fetchCachedProfileConfig(
 
   profileConfigInFlight = (async () => {
     try {
-      const res = await fetch(`${strapiUrl}/api/profile-config?populate=cover_images`);
+      const res = await fetch(`${strapiUrl}/api/profile-config?populate[cover_images]=true&populate[avatar_image]=true`);
       if (res.ok) {
         const json = (await res.json()) as ProfileConfigApiEnvelope;
         profileConfigEntry = {

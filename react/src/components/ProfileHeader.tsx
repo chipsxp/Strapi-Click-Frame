@@ -11,6 +11,7 @@ interface ProfileHeaderProps {
   munchingCount?: number;
   photoCount?: number;
   coverImages?: string[];
+  avatarImage?: string;
   currentPath?: string;
 }
 
@@ -23,6 +24,7 @@ export default function ProfileHeader({
   munchingCount = 0,
   photoCount = 0,
   coverImages = [],
+  avatarImage = "",
   currentPath = "/",
 }: ProfileHeaderProps) {
   const rawCoverUrl =
@@ -51,10 +53,14 @@ export default function ProfileHeader({
         <div className={styles.overlay}>
           <div className={styles.profileInfo}>
             <div className={styles.avatarContainer}>
-              <div className={styles.avatar}>
-                <span className={styles.potatoChip}></span>
-                <span className={styles.cheddarChip}></span>
-              </div>
+              {avatarImage ? (
+                <img src={avatarImage} alt="Photorium" className={styles.avatarImg} />
+              ) : (
+                <div className={styles.avatar}>
+                  <span className={styles.potatoChip}></span>
+                  <span className={styles.cheddarChip}></span>
+                </div>
+              )}
             </div>
             <div className={styles.details}>
               <div className={styles.nameRow}>

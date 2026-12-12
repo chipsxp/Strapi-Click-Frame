@@ -19,6 +19,9 @@ const [stats, profileConfig] = await Promise.all([
 ]);
 
 const coverImages = profileConfig?.cover_images?.map((img) => img.url) || [];
+const avatarImage = profileConfig?.avatar_image
+  ? resolvePublicMediaUrl(profileConfig.avatar_image.url, '')
+  : '';
 const defaultCoverUrl =
   'https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop';
 const rawHeroUrl =
@@ -41,6 +44,7 @@ const toNextCheddar = classicMod === 0 ? 5 : 5 - classicMod;
 >
   <ProfileHeader
     coverImages={coverImages}
+    avatarImage={avatarImage}
     userCount={stats?.community.total_users}
     photoCount={stats?.community.total_photos}
     munchingCount={stats?.community.total_munching}
@@ -317,8 +321,9 @@ const toNextCheddar = classicMod === 0 ? 5 : 5 - classicMod;
 
   .stat-card.totals-card {
     grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-around;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem 1.5rem;
     align-items: center;
     background: #3d2b1f;
     border-color: #543d2c;
@@ -333,7 +338,9 @@ const toNextCheddar = classicMod === 0 ? 5 : 5 - classicMod;
   .total-item {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 1rem;
+    min-width: 0;
   }
 
   .total-item .emoji {
@@ -356,6 +363,23 @@ const toNextCheddar = classicMod === 0 ? 5 : 5 - classicMod;
     color: rgba(255, 255, 255, 0.88);
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 768px) {
+    .stat-card.totals-card {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .total-item .emoji {
+      font-size: 1.75rem;
+    }
+    .total-value {
+      font-size: 1.5rem;
+    }
+    .total-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+      white-space: normal;
+    }
   }
 
   .stat-card.donation-card {

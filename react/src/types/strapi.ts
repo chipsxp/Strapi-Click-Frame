@@ -132,6 +132,7 @@ export interface StrapiProfileConfig {
   id: number;
   documentId: string;
   cover_images?: StrapiMedia[];
+  avatar_image?: StrapiMedia;
   total_users_display?: number;
   total_munching_display?: number;
   createdAt: string;

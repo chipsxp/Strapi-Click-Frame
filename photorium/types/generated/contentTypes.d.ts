@@ -813,6 +813,7 @@ export interface ApiProfileConfigProfileConfig extends Struct.SingleTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    avatar_image: Schema.Attribute.Media<'images'>;
     cover_images: Schema.Attribute.Media<'images', true> &
       Schema.Attribute.Required;
     createdAt: Schema.Attribute.DateTime;
