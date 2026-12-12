@@ -95,6 +95,14 @@
       "type": "integer",
       "default": 0,
       "min": 0
+    },
+    "support_cheddar_count": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "photo_of_month_month": {
+      "type": "string"
     }
   }
 }

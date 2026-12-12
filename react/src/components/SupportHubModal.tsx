@@ -133,7 +133,7 @@ export default function SupportHubModal({
             className={`${styles.tab} ${mode === 'cheddar' ? styles.activeTab : ''}`}
             onClick={() => setMode('cheddar')}
           >
-            Premium Cheddar
+            Support Cheddar
           </button>
         </div>
 
@@ -157,13 +157,13 @@ export default function SupportHubModal({
             <div className={styles.cheddarPromo}>
               <span className={styles.cheddarIcon}>🧀</span>
               <div className={styles.cheddarText}>
-                <h3>Buy 1 Cheddar Chip</h3>
+                <h3>Buy Support Cheddar</h3>
                 <p>
                   {isLoggedIn
-                    ? 'Support the community and get a premium chip to award to your favorite artist immediately!'
-                    : 'Please log in first so your purchased Cheddar chip can be credited to your stash.'}
+                    ? 'Buy extra Cheddar you can give on your favorite artists’ photos to help push them to win Photo of the Month!'
+                    : 'Please log in first so your purchased Support Cheddar can be credited to your stash.'}
                 </p>
-                <strong>$1.99 USD</strong>
+                <strong>$1.99 USD each</strong>
               </div>
             </div>
           )}

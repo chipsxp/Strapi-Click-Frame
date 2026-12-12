@@ -136,6 +136,27 @@
       "default": 0,
       "min": 0
     },
+    "cheddar_earned_total": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "cheddar_spent_total": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "support_cheddar_balance": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "private": true
+    },
+    "support_cheddar_spent_total": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
     "preferred_sort": {
       "type": "enumeration",
       "enum": [

@@ -19,6 +19,8 @@ export interface StrapiPhoto {
   views: number;
   classic_munch_count: number;
   cheddar_munch_count: number;
+  support_cheddar_count?: number;
+  photo_of_month_month?: string | null;
   categories?: StrapiCategory[];
   createdAt: string;
   updatedAt: string;
@@ -48,6 +50,10 @@ export interface StrapiUser {
   bio?: string;
   avatar?: StrapiMedia;
   cheddar_munch_balance?: number;
+  cheddar_earned_total?: number;
+  cheddar_spent_total?: number;
+  support_cheddar_balance?: number;
+  support_cheddar_spent_total?: number;
   classic_munch_given_total?: number;
   preferred_sort?: PhotoSortOption;
   following?: StrapiUser[];
@@ -179,7 +185,19 @@ export interface SanitizedPhotoSummary {
   title: string;
   classic_munch_count: number;
   cheddar_munch_count: number;
+  support_cheddar_count: number;
   views: number;
+  author: {
+    username: string;
+    nickname?: string;
+  } | null;
+}
+
+export interface PhotoOfMonthEntry {
+  documentId: string;
+  title: string;
+  monthly_cheddar: number;
+  monthly_chips: number;
   author: {
     username: string;
     nickname?: string;
@@ -194,6 +212,10 @@ export interface StrapiCommunityStats {
     monthly_total_donation: number;
     monthly_chips: number;
     monthly_cheddar: number;
+    monthly_organic_cheddar: number;
+    monthly_support_cheddar: number;
+    photo_of_month: PhotoOfMonthEntry | null;
+    photo_of_month_leaders: PhotoOfMonthEntry[];
     top_donors: {
       nickname: string;
       amount: number;
@@ -209,6 +231,10 @@ export interface StrapiCommunityStats {
   user: {
     classic_munch_given_total: number;
     cheddar_munch_balance: number;
+    cheddar_earned_total: number;
+    cheddar_spent_total: number;
+    support_cheddar_balance: number;
+    support_cheddar_spent_total: number;
     total_photos_fried: number;
     total_followers: number;
     total_following: number;

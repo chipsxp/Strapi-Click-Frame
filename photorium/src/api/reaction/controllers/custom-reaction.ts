@@ -10,6 +10,10 @@ interface StrapiUserStats {
   documentId: string;
   classic_munch_given_total?: number | null;
   cheddar_munch_balance?: number | null;
+  cheddar_earned_total?: number | null;
+  cheddar_spent_total?: number | null;
+  support_cheddar_balance?: number | null;
+  support_cheddar_spent_total?: number | null;
   last_classic_munch_at?: string | null;
 }
 
@@ -18,6 +22,7 @@ interface StrapiPhotoStats {
   documentId: string;
   classic_munch_count?: number | null;
   cheddar_munch_count?: number | null;
+  support_cheddar_count?: number | null;
 }
 
 interface GiveRequestPayload {
@@ -92,11 +97,16 @@ export default {
         user: {
           classic_munch_given_total: outcome.updatedUser?.classic_munch_given_total || 0,
           cheddar_munch_balance: outcome.updatedUser?.cheddar_munch_balance || 0,
+          cheddar_earned_total: outcome.updatedUser?.cheddar_earned_total || 0,
+          cheddar_spent_total: outcome.updatedUser?.cheddar_spent_total || 0,
+          support_cheddar_balance: outcome.updatedUser?.support_cheddar_balance || 0,
+          support_cheddar_spent_total: outcome.updatedUser?.support_cheddar_spent_total || 0,
           last_classic_munch_at: outcome.updatedUser?.last_classic_munch_at || null,
         },
         photo: {
           classic_munch_count: outcome.updatedPhoto?.classic_munch_count || 0,
           cheddar_munch_count: outcome.updatedPhoto?.cheddar_munch_count || 0,
+          support_cheddar_count: outcome.updatedPhoto?.support_cheddar_count || 0,
         },
       });
     } catch (err) {

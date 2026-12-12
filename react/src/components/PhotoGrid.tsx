@@ -12,6 +12,7 @@ import {
 
 const CARD_WIDTHS = [400, 600, 900] as const;
 const CARD_SIZES = '(max-width: 600px) 100vw, (max-width: 1024px) 50vw, 420px';
+const MUNCH_DEBOUNCE_MS = 800;
 
 interface Props {
   photos: StrapiPhoto[];
@@ -19,6 +20,7 @@ interface Props {
 
 export default function PhotoGrid({ photos }: Props) {
   const [localPhotos, setLocalPhotos] = React.useState(photos);
+  const lastFireRef = React.useRef<Record<string, number>>({});
 
   React.useEffect(() => {
     setLocalPhotos(photos);
@@ -30,6 +32,15 @@ export default function PhotoGrid({ photos }: Props) {
   });
 
   const handleMunch = async (photoId: string, type: 'classic' | 'cheddar') => {
+    // "Too much coffee" guard: debounce rapid taps per photo+type so a burst of
+    // clicks can't fire multiple requests (and accidentally spend Support Cheddar).
+    const fireKey = `${photoId}:${type}`;
+    const now = Date.now();
+    if (now - (lastFireRef.current[fireKey] || 0) < MUNCH_DEBOUNCE_MS) {
+      return;
+    }
+    lastFireRef.current[fireKey] = now;
+
     const audio = new Audio('/sfx/crunch.mp3');
     audio.play().catch(() => {});
 

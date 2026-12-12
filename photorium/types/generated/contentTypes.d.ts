@@ -737,6 +737,15 @@ export interface ApiPhotoPhoto extends Struct.CollectionTypeSchema {
         number
       > &
       Schema.Attribute.DefaultTo<0>;
+    support_cheddar_count: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    photo_of_month_month: Schema.Attribute.String;
     classic_munch_count: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
@@ -848,6 +857,8 @@ export interface ApiReactionReaction extends Struct.CollectionTypeSchema {
     publishedAt: Schema.Attribute.DateTime;
     type: Schema.Attribute.Enumeration<['classic', 'cheddar']> &
       Schema.Attribute.Required;
+    source: Schema.Attribute.Enumeration<['organic', 'support']> &
+      Schema.Attribute.DefaultTo<'organic'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1360,6 +1371,39 @@ export interface PluginUsersPermissionsUser
       'api::category.category'
     >;
     cheddar_munch_balance: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    cheddar_earned_total: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    cheddar_spent_total: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    support_cheddar_balance: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0> &
+      Schema.Attribute.Private;
+    support_cheddar_spent_total: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
           min: 0;

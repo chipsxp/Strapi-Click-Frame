@@ -35,23 +35,28 @@ interface UserDoc {
   documentId: string;
 }
 
+type ReactionSource = 'organic' | 'support';
+
 interface ReactionCreateEvent {
   params: {
     data: {
       photo?: RelationInput;
       user?: RelationInput;
       type?: string;
+      source?: ReactionSource;
     };
   };
   state: {
     user?: UserDoc;
     photo?: PhotoDoc;
+    source?: ReactionSource;
   };
 }
 
 interface ReactionAfterCreateEvent {
   result: {
     type?: string;
+    source?: string;
   };
   state: {
     user?: UserDoc;
@@ -62,6 +67,7 @@ interface ReactionAfterCreateEvent {
 interface ReactionAfterDeleteEvent {
   result?: {
     type?: string;
+    source?: string | null;
     photo?: {
       documentId?: string;
     } | null;
@@ -180,9 +186,20 @@ export default {
               'COALESCE(??, 0) + 1',
               ['classic_munch_given_total']
             ),
+            // Organic Cheddar hold is capped at 1 (no unbounded hoarding).
             cheddar_munch_balance: trx.raw(
+              'CASE WHEN COALESCE(??, 0) >= 1 THEN COALESCE(??, 0) ELSE COALESCE(??, 0) + CASE WHEN ((COALESCE(??, 0) + 1) % 5) = 0 THEN 1 ELSE 0 END END',
+              [
+                'cheddar_munch_balance',
+                'cheddar_munch_balance',
+                'cheddar_munch_balance',
+                'classic_munch_given_total',
+              ]
+            ),
+            // Lifetime "Cheddar Earned" tracks every 5th Classic milestone.
+            cheddar_earned_total: trx.raw(
               'COALESCE(??, 0) + CASE WHEN ((COALESCE(??, 0) + 1) % 5) = 0 THEN 1 ELSE 0 END',
-              ['cheddar_munch_balance', 'classic_munch_given_total']
+              ['cheddar_earned_total', 'classic_munch_given_total']
             ),
           });
 
@@ -192,19 +209,45 @@ export default {
           );
         }
       } else {
-        // Atomic conditional debit: balance can never go negative under concurrency.
-        const debited = await trx('up_users')
+        // Give Cheddar: spend free/organic Cheddar first, then purchased Support
+        // Cheddar. Both are tagged with a `source` so the Hub can tally organic
+        // vs support, but they count identically toward a photo.
+        let source: ReactionSource | null = null;
+
+        const organicDebited = await trx('up_users')
           .where('id', user.id)
           .andWhereRaw('COALESCE(??, 0) >= 1', ['cheddar_munch_balance'])
           .update({
             cheddar_munch_balance: trx.raw('COALESCE(??, 0) - 1', ['cheddar_munch_balance']),
+            cheddar_spent_total: trx.raw('COALESCE(??, 0) + 1', ['cheddar_spent_total']),
           });
 
-        if (!debited) {
+        if (organicDebited) {
+          source = 'organic';
+        } else {
+          const supportDebited = await trx('up_users')
+            .where('id', user.id)
+            .andWhereRaw('COALESCE(??, 0) >= 1', ['support_cheddar_balance'])
+            .update({
+              support_cheddar_balance: trx.raw('COALESCE(??, 0) - 1', ['support_cheddar_balance']),
+              support_cheddar_spent_total: trx.raw('COALESCE(??, 0) + 1', [
+                'support_cheddar_spent_total',
+              ]),
+            });
+
+          if (supportDebited) {
+            source = 'support';
+          }
+        }
+
+        if (!source) {
           throw new ForbiddenError(
-            'You do not have any Cheddar chips to place your fave. Give 5 Classics to others to earn one!'
+            'You do not have any Cheddar to place a fave. Give 5 Classics to earn one, or buy Support Cheddar to boost your favorite artist!'
           );
         }
+
+        data.source = source;
+        event.state.source = source;
       }
 
       event.state.user = user;
@@ -215,18 +258,34 @@ export default {
   async afterCreate(event: ReactionAfterCreateEvent) {
     const { result, state } = event;
     const { photo } = state;
-    const { type } = result;
+    const { type, source } = result;
 
     if (!photo || (type !== 'classic' && type !== 'cheddar')) return;
 
-    const countColumn = type === 'classic' ? 'classic_munch_count' : 'cheddar_munch_count';
-
     await strapi.db.transaction(async ({ trx }) => {
-      await trx('photos')
-        .where('document_id', photo.documentId)
-        .update({
-          [countColumn]: trx.raw('COALESCE(??, 0) + 1', [countColumn]),
-        });
+      if (type === 'classic') {
+        await trx('photos')
+          .where('document_id', photo.documentId)
+          .update({
+            classic_munch_count: trx.raw('COALESCE(??, 0) + 1', ['classic_munch_count']),
+          });
+        return;
+      }
+
+      if (source === 'support') {
+        await trx('photos')
+          .where('document_id', photo.documentId)
+          .update({
+            cheddar_munch_count: trx.raw('COALESCE(??, 0) + 1', ['cheddar_munch_count']),
+            support_cheddar_count: trx.raw('COALESCE(??, 0) + 1', ['support_cheddar_count']),
+          });
+      } else {
+        await trx('photos')
+          .where('document_id', photo.documentId)
+          .update({
+            cheddar_munch_count: trx.raw('COALESCE(??, 0) + 1', ['cheddar_munch_count']),
+          });
+      }
     });
   },
 
@@ -234,29 +293,72 @@ export default {
     const { result } = event;
     if (!result) return;
 
-    const { photo, user, type } = result;
+    const { photo, user, type, source } = result;
     if (type !== 'classic' && type !== 'cheddar') return;
 
-    const countColumn = type === 'classic' ? 'classic_munch_count' : 'cheddar_munch_count';
+    const effectiveSource: ReactionSource = source === 'support' ? 'support' : 'organic';
 
     await strapi.db.transaction(async ({ trx }) => {
       if (photo?.documentId) {
-        await trx('photos')
-          .where('document_id', photo.documentId)
-          .update({
-            [countColumn]: trx.raw(
-              'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
-              [countColumn, countColumn]
-            ),
-          });
+        if (type === 'classic') {
+          await trx('photos')
+            .where('document_id', photo.documentId)
+            .update({
+              classic_munch_count: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['classic_munch_count', 'classic_munch_count']
+              ),
+            });
+        } else if (effectiveSource === 'support') {
+          await trx('photos')
+            .where('document_id', photo.documentId)
+            .update({
+              cheddar_munch_count: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['cheddar_munch_count', 'cheddar_munch_count']
+              ),
+              support_cheddar_count: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['support_cheddar_count', 'support_cheddar_count']
+              ),
+            });
+        } else {
+          await trx('photos')
+            .where('document_id', photo.documentId)
+            .update({
+              cheddar_munch_count: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['cheddar_munch_count', 'cheddar_munch_count']
+              ),
+            });
+        }
       }
 
       if (type === 'cheddar' && user?.documentId) {
-        await trx('up_users')
-          .where('document_id', user.documentId)
-          .update({
-            cheddar_munch_balance: trx.raw('COALESCE(??, 0) + 1', ['cheddar_munch_balance']),
-          });
+        if (effectiveSource === 'support') {
+          await trx('up_users')
+            .where('document_id', user.documentId)
+            .update({
+              support_cheddar_balance: trx.raw('COALESCE(??, 0) + 1', ['support_cheddar_balance']),
+              support_cheddar_spent_total: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['support_cheddar_spent_total', 'support_cheddar_spent_total']
+              ),
+            });
+        } else {
+          await trx('up_users')
+            .where('document_id', user.documentId)
+            .update({
+              cheddar_munch_balance: trx.raw(
+                'CASE WHEN COALESCE(??, 0) >= 1 THEN COALESCE(??, 0) ELSE COALESCE(??, 0) + 1 END',
+                ['cheddar_munch_balance', 'cheddar_munch_balance', 'cheddar_munch_balance']
+              ),
+              cheddar_spent_total: trx.raw(
+                'CASE WHEN COALESCE(??, 0) > 0 THEN COALESCE(??, 0) - 1 ELSE 0 END',
+                ['cheddar_spent_total', 'cheddar_spent_total']
+              ),
+            });
+        }
       }
     });
   },

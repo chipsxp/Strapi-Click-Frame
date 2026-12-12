@@ -25,6 +25,7 @@ interface PopulatedUserRecord {
   role?: PopulatedRole | null;
   following?: PopulatedFollowedUser[] | null;
   avatar?: StrapiMedia | null;
+  support_cheddar_balance?: number | null;
 }
 
 interface MeResponseBody {
@@ -33,6 +34,7 @@ interface MeResponseBody {
   role?: PopulatedRole;
   following?: PopulatedFollowedUser[];
   avatar?: StrapiMedia | null;
+  support_cheddar_balance?: number;
 }
 
 interface UserControllerInstance {
@@ -121,6 +123,9 @@ export default (plugin: UsersPermissionsPlugin) => {
               if (userWithRelations.avatar !== undefined) {
                 body.avatar = userWithRelations.avatar;
               }
+              // Support Cheddar is private: only its owner sees it, surfaced here
+              // on the self-scoped /users/me response (never on public user reads).
+              body.support_cheddar_balance = userWithRelations.support_cheddar_balance ?? 0;
             }
           } catch (error) {
             s.log.error('[users-permissions] custom user.me enrichment failed', error);

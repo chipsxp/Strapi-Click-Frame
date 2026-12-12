@@ -214,6 +214,138 @@ async function syncUsersPermissionsEmailConfig(strapi: Core.Strapi): Promise<voi
   }
 }
 
+/**
+ * One-time migration for the two-token cheddar model (organic hold + support).
+ * Guarded by a store flag so it runs once; safe to leave in bootstrap.
+ *  - Cheddar Earned  = floor(classic_munch_given_total / 5)  (deterministic)
+ *  - Cheddar Spent   = historical cheddar reactions (all organic pre-launch)
+ *  - Organic hold    = min(1, earned - spent)  (legacy combined balance split)
+ *  - Support balance = leftover legacy balance (purchased surplus, preserved)
+ */
+async function migrateCheddarEconomy(strapi: Core.Strapi): Promise<void> {
+  try {
+    const store = strapi.store({ type: 'plugin', name: 'cheddar-economy' });
+    const migrated = (await store.get({ key: 'migration_v1' })) as boolean | null;
+    if (migrated) return;
+
+    const users = (await strapi.db.query('plugin::users-permissions.user').findMany({
+      select: ['id', 'classic_munch_given_total', 'cheddar_munch_balance'],
+    })) as Array<{
+      id: number;
+      classic_munch_given_total?: number | null;
+      cheddar_munch_balance?: number | null;
+    }>;
+
+    const cheddarCountRows = (await strapi.db
+      .connection('reactions')
+      .where('type', 'cheddar')
+      .groupBy('user_id')
+      .select('user_id')
+      .count({ total: '*' })) as Array<{ user_id?: number; total?: number | string }>;
+
+    const cheddarByUser = new Map<number, number>();
+    for (const row of cheddarCountRows) {
+      if (typeof row.user_id === 'number') {
+        cheddarByUser.set(row.user_id, Number(row.total || 0));
+      }
+    }
+
+    let updated = 0;
+    for (const user of users) {
+      const given = user.classic_munch_given_total || 0;
+      const legacyBalance = user.cheddar_munch_balance || 0;
+      const earned = Math.floor(given / 5);
+      const cheddarGiven = cheddarByUser.get(user.id) || 0;
+      const unspentEarned = Math.max(0, Math.min(1, earned - cheddarGiven));
+      const supportBalance = Math.max(0, legacyBalance - unspentEarned);
+
+      await strapi.db.query('plugin::users-permissions.user').update({
+        where: { id: user.id },
+        data: {
+          cheddar_earned_total: earned,
+          cheddar_spent_total: cheddarGiven,
+          support_cheddar_spent_total: 0,
+          cheddar_munch_balance: unspentEarned,
+          support_cheddar_balance: supportBalance,
+        },
+      });
+      updated += 1;
+    }
+
+    await store.set({ key: 'migration_v1', value: true });
+    console.log(`🧀 Cheddar economy migration complete (${updated} users)`);
+  } catch (e) {
+    console.error('Cheddar economy migration failed:', e);
+  }
+}
+
+/**
+ * Persist last month's "Photo of the Month" so a photo can only ever win once.
+ * The winning photo keeps a sticky `photo_of_month_month`; the live leaderboard
+ * in community-stats only offers never-won photos, so an artist can win again
+ * but only with a new photo. Idempotent per month via a store flag.
+ */
+async function finalizePreviousPhotoOfMonth(strapi: Core.Strapi): Promise<void> {
+  try {
+    const now = new Date();
+    const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonthKey = `${prevStart.getFullYear()}-${String(prevStart.getMonth() + 1).padStart(2, '0')}`;
+    const startIso = prevStart.toISOString();
+    const endIso = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+    const store = strapi.store({ type: 'plugin', name: 'cheddar-economy' });
+    const flagKey = `photo_of_month_finalized_${prevMonthKey}`;
+    const already = (await store.get({ key: flagKey })) as boolean | null;
+    if (already) return;
+
+    const rows = (await strapi.db.query('api::reaction.reaction').findMany({
+      where: { createdAt: { $gte: startIso, $lt: endIso } },
+      select: ['type'],
+      populate: { photo: { select: ['documentId'] } },
+    })) as Array<{ type?: string; photo?: { documentId?: string } | null }>;
+
+    const perPhoto = new Map<string, { cheddar: number; chips: number }>();
+    for (const row of rows) {
+      const docId = row.photo?.documentId;
+      if (!docId) continue;
+      const entry = perPhoto.get(docId) ?? { cheddar: 0, chips: 0 };
+      if (row.type === 'cheddar') entry.cheddar += 1;
+      else if (row.type === 'classic') entry.chips += 1;
+      perPhoto.set(docId, entry);
+    }
+
+    const rankedIds = [...perPhoto.entries()]
+      .filter(([, stats]) => stats.cheddar > 0)
+      .sort((a, b) => b[1].cheddar - a[1].cheddar || b[1].chips - a[1].chips)
+      .map(([docId]) => docId);
+
+    if (rankedIds.length > 0) {
+      const eligible = (await strapi.db.query('api::photo.photo').findMany({
+        where: {
+          documentId: { $in: rankedIds },
+          photo_of_month_month: { $null: true },
+        },
+        select: ['documentId'],
+      })) as Array<{ documentId: string }>;
+
+      const eligibleIds = new Set(eligible.map((p) => p.documentId));
+      const winnerId = rankedIds.find((id) => eligibleIds.has(id));
+
+      if (winnerId) {
+        await strapi.db
+          .connection('photos')
+          .where('document_id', winnerId)
+          .update({ photo_of_month_month: prevMonthKey });
+        console.log(`🏆 Photo of the Month finalized for ${prevMonthKey}: ${winnerId}`);
+      }
+    }
+
+    await store.set({ key: flagKey, value: true });
+  } catch (e) {
+    console.error('Photo of the Month finalize failed:', e);
+  }
+}
+
 export default {
   /**
    * An asynchronous register function that runs before
@@ -460,6 +592,8 @@ export default {
       }
 
       await syncUsersPermissionsEmailConfig(strapi);
+      await migrateCheddarEconomy(strapi);
+      await finalizePreviousPhotoOfMonth(strapi);
     } catch (e) {
       console.error('Error setting permissions on bootstrap:', e);
     }

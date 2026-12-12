@@ -197,10 +197,12 @@ export default {
         });
 
         if (isCheddarOrder && user?.id) {
+          // Purchased cheddar is "Support Cheddar": unlimited, private balance,
+          // spent on photos to push an artist to win the monthly prize.
           await trx('up_users')
             .where('id', user.id)
             .update({
-              cheddar_munch_balance: trx.raw('COALESCE(??, 0) + 1', ['cheddar_munch_balance']),
+              support_cheddar_balance: trx.raw('COALESCE(??, 0) + 1', ['support_cheddar_balance']),
             });
         }
       });

@@ -27,6 +27,10 @@ const rawHeroUrl =
     : defaultCoverUrl;
 const heroPreloadUrl = transformImageKitUrl(rawHeroUrl, 'w-1280,c-at_max,q-80,f-auto');
 const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600], 80);
+
+const classicGiven = stats?.user?.classic_munch_given_total ?? 0;
+const classicMod = classicGiven % 5;
+const toNextCheddar = classicMod === 0 ? 5 : 5 - classicMod;
 ---
 
 <ClientLayout
@@ -63,11 +67,38 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
             <div class="total-item">
               <span class="emoji">🧀</span>
               <div class="total-info">
-                <span class="total-value">{stats?.community.monthly_cheddar.toLocaleString() || 0}</span>
-                <span class="total-label">Cheddars this Month</span>
+                <span class="total-value">{stats?.community.monthly_organic_cheddar.toLocaleString() || 0}</span>
+                <span class="total-label">Organic Cheddar</span>
+              </div>
+            </div>
+            <div class="total-item">
+              <span class="emoji">💛</span>
+              <div class="total-info">
+                <span class="total-value">{stats?.community.monthly_support_cheddar.toLocaleString() || 0}</span>
+                <span class="total-label">Support Cheddar</span>
               </div>
             </div>
           </div>
+
+          <!-- Photo of the Month -->
+          {stats?.community.photo_of_month && (
+            <a
+              href={`/photo/${stats.community.photo_of_month.documentId}`}
+              class="stat-card photo-of-month-card"
+            >
+              <h3>🏆 Photo of the Month</h3>
+              <p class="pom-subtitle">Chosen by the community — a fresh photo wins every month.</p>
+              <div class="pom-winner">
+                <span class="pom-title">{stats.community.photo_of_month.title}</span>
+                <span class="pom-artist">
+                  by {stats.community.photo_of_month.author?.nickname || stats.community.photo_of_month.author?.username || 'Anonymous'}
+                </span>
+                <span class="pom-stats">
+                  {stats.community.photo_of_month.monthly_cheddar} 🧀 · {stats.community.photo_of_month.monthly_chips} 🍟
+                </span>
+              </div>
+            </a>
+          )}
 
           <!-- Donations Board -->
           <div class="stat-card donation-card">
@@ -123,7 +154,9 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
                 <a href={`/photo/${photo.documentId}`} class="leaderboard-row photo-row">
                   <span class="rank">{i + 1}</span>
                   <span class="name">{photo.title}</span>
-                  <span class="value">{photo.cheddar_munch_count} 🧀</span>
+                  <span class="value">
+                    {photo.cheddar_munch_count} 🧀{photo.support_cheddar_count ? ` · ${photo.support_cheddar_count} 💛` : ''}
+                  </span>
                 </a>
               ))}
             </div>
@@ -159,14 +192,35 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
               </div>
             </div>
 
+            <div class="panel-ready">
+              <div class="ready-item">
+                <span class="ready-chip">🧀</span>
+                <span>{stats?.user?.cheddar_munch_balance || 0} / 1 ready</span>
+                <span class="ready-hint">{toNextCheddar} more 🍟 to next</span>
+              </div>
+              <div class="ready-item">
+                <span class="ready-chip">💛</span>
+                <span>{stats?.user?.support_cheddar_balance || 0} support ready</span>
+                <span class="ready-hint">private to you</span>
+              </div>
+            </div>
+
             <div class="panel-stats">
               <div class="panel-stat">
-                <span class="label">Total Chips Given</span>
+                <span class="label">Chips Given (lifetime)</span>
                 <span class="value">{stats?.user?.classic_munch_given_total || 0} 🍟</span>
               </div>
               <div class="panel-stat">
-                <span class="label">Cheddar Balance</span>
-                <span class="value">{stats?.user?.cheddar_munch_balance || 0} 🧀</span>
+                <span class="label">Cheddar Earned (lifetime)</span>
+                <span class="value">{stats?.user?.cheddar_earned_total || 0} 🧀</span>
+              </div>
+              <div class="panel-stat">
+                <span class="label">Cheddar Faves Placed</span>
+                <span class="value">{stats?.user?.cheddar_spent_total || 0} 🧀</span>
+              </div>
+              <div class="panel-stat">
+                <span class="label">Support Cheddar Given</span>
+                <span class="value">{stats?.user?.support_cheddar_spent_total || 0} 💛</span>
               </div>
               <div class="panel-stat">
                 <span class="label">Photos Fried</span>
@@ -452,6 +506,79 @@ const heroPreloadSrcSet = buildImageKitSrcSet(rawHeroUrl, [640, 960, 1280, 1600]
     font-weight: 800;
     font-size: 1.1rem;
     color: #ffffff;
+  }
+
+  .panel-ready {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .ready-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .ready-chip {
+    font-size: 1.2rem;
+  }
+
+  .ready-hint {
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .photo-of-month-card {
+    grid-column: 1 / -1;
+    display: block;
+    text-decoration: none;
+    background: var(--callout-bg);
+    border: 2px solid var(--callout-border);
+    color: var(--text-primary);
+    transition: transform 0.2s ease;
+  }
+
+  .photo-of-month-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .photo-of-month-card h3 {
+    color: var(--callout-heading);
+  }
+
+  .pom-subtitle {
+    color: var(--callout-text);
+    margin: 0.25rem 0 1rem;
+  }
+
+  .pom-winner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .pom-title {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--callout-accent);
+  }
+
+  .pom-artist {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .pom-stats {
+    font-weight: 700;
+    color: var(--callout-text);
   }
 
   .donate-btn {

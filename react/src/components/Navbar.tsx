@@ -131,7 +131,15 @@ export default function Navbar({ user }: Props) {
                 {user.cheddar_munch_balance || 0}
               </span>
             )}
-            <span className={styles.cheddarChip} title="Cheddar Chips Available"></span>
+            <span className={styles.cheddarChip} title="Organic Cheddar ready (max 1)"></span>
+            {user && user.support_cheddar_balance ? (
+              <>
+                <span className={styles.chipCount}>{user.support_cheddar_balance}</span>
+                <span className={styles.cheddarChip} title="Support Cheddar (private to you)">
+                  💛
+                </span>
+              </>
+            ) : null}
           </div>
           <span className={styles.logotext}>Photorium</span>
         </a>

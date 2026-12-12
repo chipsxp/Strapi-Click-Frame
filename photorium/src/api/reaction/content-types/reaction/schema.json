@@ -32,6 +32,14 @@
         "cheddar"
       ],
       "required": true
+    },
+    "source": {
+      "type": "enumeration",
+      "enum": [
+        "organic",
+        "support"
+      ],
+      "default": "organic"
     }
   }
 }
