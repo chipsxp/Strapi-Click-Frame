@@ -31,6 +31,10 @@
     "month": {
       "type": "string",
       "required": true
+    },
+    "paypal_order_id": {
+      "type": "string",
+      "unique": true
     }
   }
 }

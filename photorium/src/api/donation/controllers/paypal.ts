@@ -110,7 +110,7 @@ export default {
           intent: 'CAPTURE',
           purchase_units: [
             {
-              custom_id: orderType,
+              custom_id: orderType === 'cheddar' && user?.documentId ? `cheddar:${user.documentId}` : orderType,
               amount: {
                 currency_code: 'USD',
                 value: parsedAmount.toFixed(2),
@@ -143,6 +143,16 @@ export default {
         return ctx.badRequest('Valid orderID is required.');
       }
 
+      // Idempotency guard: an orderID is captured exactly once. A replay must NOT
+      // re-capture or re-credit — this blocks donation double-writes and cheddar farming.
+      const alreadyRecorded = await strapi.db.query('api::donation.donation').findOne({
+        where: { paypal_order_id: orderID },
+        select: ['id'],
+      });
+      if (alreadyRecorded) {
+        return ctx.send({ success: true, message: 'Already recorded.', alreadyProcessed: true });
+      }
+
       const accessToken = await getPayPalAccessToken();
       const response = await fetch(
         `${getPayPalBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderID)}/capture`,
@@ -172,9 +182,52 @@ export default {
         return ctx.badRequest('Failed to verify captured amount.');
       }
 
+      // Authoritative classification comes from PayPal's stored `custom_id`
+      // (set server-side in createOrder), never from the client body.
+      let customId = unit?.custom_id ?? null;
+      if (!customId) {
+        const orderRes = await fetch(
+          `${getPayPalBaseUrl()}/v2/checkout/orders/${encodeURIComponent(orderID)}`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (orderRes.ok) {
+          const orderData = (await orderRes.json()) as PayPalOrderResponse;
+          customId = orderData.purchase_units?.[0]?.custom_id ?? null;
+        }
+      }
+
       const isCheddarOrder =
-        (unit?.custom_id === 'cheddar' || body.type === 'cheddar') &&
+        !!customId &&
+        (customId === 'cheddar' || customId.startsWith('cheddar:')) &&
         capturedAmount >= Number.parseFloat(CHEDDAR_PRICE_USD);
+
+      // The buyer is encoded in custom_id at createOrder (`cheddar:<docId>`), so the
+      // cheddar credit goes to the paying buyer even if a different caller captures.
+      const buyerDocumentId =
+        customId && customId.startsWith('cheddar:') ? customId.slice('cheddar:'.length) : null;
+
+      let creditUserId: number | null = null;
+      let donationUserDocId: string | null = null;
+
+      if (isCheddarOrder && buyerDocumentId) {
+        const buyer = (await strapi.db
+          .query('plugin::users-permissions.user')
+          .findOne({ where: { documentId: buyerDocumentId }, select: ['id', 'documentId'] })) as
+          | { id: number; documentId: string }
+          | null;
+        if (buyer) {
+          creditUserId = buyer.id;
+          donationUserDocId = buyer.documentId;
+        }
+      }
+      if (isCheddarOrder && creditUserId === null && user?.id) {
+        // Legacy fallback for orders created before buyer-binding existed.
+        creditUserId = user.id;
+        donationUserDocId = user.documentId ?? null;
+      }
+      if (!donationUserDocId && user?.documentId && !Boolean(isAnonymous)) {
+        donationUserDocId = user.documentId;
+      }
 
       const anon = Boolean(isAnonymous);
       const safeNickname = anon
@@ -184,32 +237,47 @@ export default {
           user?.username ||
           'Supporter';
 
-      await strapi.db.transaction(async ({ trx }) => {
-        await strapi.documents('api::donation.donation').create({
-          data: {
-            amount: capturedAmount,
-            isAnonymous: anon,
-            nickname: safeNickname,
-            month: currentMonthKey(),
-            ...(user?.documentId ? { user: user.documentId } : {}),
-          },
-          status: 'published',
-        });
+      try {
+        await strapi.db.transaction(async ({ trx }) => {
+          await strapi.documents('api::donation.donation').create({
+            data: {
+              amount: capturedAmount,
+              isAnonymous: anon,
+              nickname: safeNickname,
+              month: currentMonthKey(),
+              paypal_order_id: orderID,
+              ...(donationUserDocId ? { user: donationUserDocId } : {}),
+            },
+            status: 'published',
+          });
 
-        if (isCheddarOrder && user?.id) {
-          // Purchased cheddar is "Support Cheddar": unlimited, private balance,
-          // spent on photos to push an artist to win the monthly prize.
-          await trx('up_users')
-            .where('id', user.id)
-            .update({
-              support_cheddar_balance: trx.raw('COALESCE(??, 0) + 1', ['support_cheddar_balance']),
-            });
+          if (isCheddarOrder && creditUserId !== null) {
+            // Purchased cheddar is "Support Cheddar": unlimited, private balance,
+            // spent on photos to push an artist to win the monthly prize.
+            await trx('up_users')
+              .where('id', creditUserId)
+              .update({
+                support_cheddar_balance: trx.raw('COALESCE(??, 0) + 1', ['support_cheddar_balance']),
+              });
+          }
+        });
+      } catch (writeErr) {
+        // A concurrent replay may have inserted the same orderID first (unique
+        // constraint). If so, treat this call as an idempotent no-op success.
+        const nowRecorded = await strapi.db.query('api::donation.donation').findOne({
+          where: { paypal_order_id: orderID },
+          select: ['id'],
+        });
+        if (nowRecorded) {
+          return ctx.send({ success: true, message: 'Already recorded.', alreadyProcessed: true });
         }
-      });
+        throw writeErr;
+      }
 
       return ctx.send({
         success: true,
-        message: isCheddarOrder && user ? 'Cheddar purchased!' : 'Donation recorded!',
+        message:
+          isCheddarOrder && creditUserId !== null ? 'Cheddar purchased!' : 'Donation recorded!',
       });
     } catch (err) {
       strapi.log.error('PayPal captureOrder error:', err);

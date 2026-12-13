@@ -155,7 +155,8 @@
     "support_cheddar_spent_total": {
       "type": "integer",
       "default": 0,
-      "min": 0
+      "min": 0,
+      "private": true
     },
     "preferred_sort": {
       "type": "enumeration",
