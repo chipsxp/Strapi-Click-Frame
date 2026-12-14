@@ -18,6 +18,37 @@ interface ProfileHeaderProps {
 const DEFAULT_COVER_URL =
   "https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1400&auto=format&fit=crop";
 const HERO_WIDTHS = [640, 960, 1280, 1600] as const;
+const SLIDE_INTERVAL_MS = 6000;
+
+// Zero-hydration cover crossfade: toggles inline opacity on the stacked cover
+// images from a tiny inline script (this component renders as static SSR HTML,
+// so no React bundle is added).
+const COVER_SLIDESHOW_SCRIPT = `
+(function () {
+  var root = document.querySelector('[data-cover-slider]');
+  if (!root) { return; }
+  var slides = root.querySelectorAll('[data-cover-slide]');
+  var dots = root.querySelectorAll('[data-cover-dot]');
+  if (slides.length < 2) { return; }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+  var current = 0;
+  function show(index) {
+    for (var i = 0; i < slides.length; i++) {
+      slides[i].style.opacity = (i === index) ? '1' : '0';
+    }
+    for (var d = 0; d < dots.length; d++) {
+      dots[d].style.opacity = (d === index) ? '1' : '0.4';
+    }
+    current = index;
+  }
+  window.setInterval(function () {
+    if (document.hidden) { return; }
+    show((current + 1) % slides.length);
+  }, ${SLIDE_INTERVAL_MS});
+})();
+`;
 
 export default function ProfileHeader({
   userCount = 0,
@@ -27,28 +58,48 @@ export default function ProfileHeader({
   avatarImage = "",
   currentPath = "/",
 }: ProfileHeaderProps) {
-  const rawCoverUrl =
+  const resolvedCovers =
     coverImages.length > 0
-      ? resolvePublicMediaUrl(coverImages[0], DEFAULT_COVER_URL)
-      : DEFAULT_COVER_URL;
-  const coverUrl = transformImageKitUrl(rawCoverUrl, "w-1280,c-at_max,q-80,f-auto");
-  const coverSrcSet = buildImageKitSrcSet(rawCoverUrl, HERO_WIDTHS, 80);
+      ? coverImages.map((url) => resolvePublicMediaUrl(url, DEFAULT_COVER_URL))
+      : [DEFAULT_COVER_URL];
+  const hasMultiple = resolvedCovers.length > 1;
 
   return (
     <div className={styles.container}>
-      <div className={styles.cover}>
-        <img
-          src={coverUrl}
-          srcSet={coverSrcSet}
-          sizes="100vw"
-          width={1400}
-          height={800}
-          fetchPriority="high"
-          loading="eager"
-          decoding="async"
-          alt="Photorium community cover"
-          className={styles.coverImg}
-        />
+      <div className={styles.cover} data-cover-slider="">
+        {resolvedCovers.map((rawUrl, index) => {
+          const isActive = index === 0;
+          return (
+            <img
+              key={`cover-${index}`}
+              data-cover-slide=""
+              src={transformImageKitUrl(rawUrl, "w-1280,c-at_max,q-80,f-auto")}
+              srcSet={buildImageKitSrcSet(rawUrl, HERO_WIDTHS, 80)}
+              sizes="100vw"
+              width={1400}
+              height={800}
+              fetchPriority={isActive ? "high" : undefined}
+              loading={isActive ? "eager" : "lazy"}
+              decoding="async"
+              alt={isActive ? "Photorium community cover" : `Photorium community cover ${index + 1}`}
+              className={styles.coverImg}
+              style={{ opacity: isActive ? 1 : 0 }}
+            />
+          );
+        })}
+
+        {hasMultiple && (
+          <div className={styles.slideDots} aria-hidden="true">
+            {resolvedCovers.map((_, index) => (
+              <span
+                key={`dot-${index}`}
+                data-cover-dot=""
+                className={styles.slideDot}
+                style={{ opacity: index === 0 ? 1 : 0.4 }}
+              />
+            ))}
+          </div>
+        )}
 
         <div className={styles.overlay}>
           <div className={styles.profileInfo}>
@@ -102,6 +153,10 @@ export default function ProfileHeader({
           </a>
         </div>
       </div>
+
+      {hasMultiple && (
+        <script dangerouslySetInnerHTML={{ __html: COVER_SLIDESHOW_SCRIPT }} />
+      )}
     </div>
   );
 }

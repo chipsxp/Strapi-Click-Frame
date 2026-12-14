@@ -438,7 +438,7 @@ export default {
       });
 
       if (publicRole) {
-        const controllers = ['photo', 'category', 'tag', 'comment', 'global', 'about', 'community-stat'];
+        const controllers = ['photo', 'category', 'tag', 'comment', 'global', 'community-stat'];
         const publicPermissionsToCreate = [];
 
         for (const controller of controllers) {
