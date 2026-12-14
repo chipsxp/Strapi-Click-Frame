@@ -1,0 +1,59 @@
+.munchButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.munchButton {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  border: 1px solid var(--border-color);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.munchButton:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow);
+}
+
+.munchButton:active {
+  transform: translateY(0);
+}
+
+.munchButton:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.classic {
+  background: var(--badge-classic-bg);
+  color: var(--badge-classic-text);
+  border-color: var(--badge-classic-text);
+}
+
+.cheddar {
+  background: var(--badge-cheddar-bg);
+  color: var(--badge-cheddar-text);
+  border-color: var(--badge-cheddar-text);
+}
+
+.icon {
+  font-size: 1.2rem;
+}
+
+.count {
+  font-weight: 800;
+}

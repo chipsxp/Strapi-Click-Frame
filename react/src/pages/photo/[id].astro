@@ -2,6 +2,7 @@
 import ClientLayout from '../../layouts/ClientLayout.astro';
 import SocialShare from '../../components/SocialShare.astro';
 import CommentSection from '../../components/CommentSection';
+import MunchButtons from '../../components/MunchButtons';
 import type { StrapiPhoto } from '../../types/strapi';
 import {
   buildImageKitSrcSet,
@@ -91,14 +92,13 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
             <h1>{photo.title}</h1>
             <p class="author">By <a href={`/artist/${photo.author?.username}`} class="author-link"><strong>{photo.author?.username || 'Anonymous'}</strong></a></p>
           </div>
-          <div class="munch-stats">
-            <div class="munch-badge classic" title="Classic Munches">
-              🍟 <span>{photo.classic_munch_count || 0}</span>
-            </div>
-            <div class="munch-badge cheddar" title="Cheddar Munches">
-              🧀 <span>{photo.cheddar_munch_count || 0}</span>
-            </div>
-          </div>
+          <MunchButtons
+            client:load
+            photoId={photo.documentId}
+            classicCount={photo.classic_munch_count || 0}
+            cheddarCount={photo.cheddar_munch_count || 0}
+            user={user}
+          />
         </div>
         
         <div class="description-section">
@@ -246,11 +246,6 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
       font-size: 1.75rem;
     }
 
-    .munch-stats {
-      width: 100%;
-      justify-content: flex-start;
-    }
-
     .details-section {
       flex-direction: column;
       gap: 1.5rem;
@@ -304,31 +299,6 @@ const formattedDate = new Date(photo.createdAt || Date.now()).toLocaleDateString
   .author-link:hover {
     color: var(--text-primary);
     text-decoration: underline;
-  }
-
-  .munch-stats {
-    display: flex;
-    gap: 1rem;
-  }
-
-  .munch-badge {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-radius: 2rem;
-    font-weight: 700;
-    font-size: 1.2rem;
-  }
-
-  .munch-badge.classic {
-    background: var(--badge-classic-bg);
-    color: var(--badge-classic-text);
-  }
-
-  .munch-badge.cheddar {
-    background: var(--badge-cheddar-bg);
-    color: var(--badge-cheddar-text);
   }
 
   .description-section {
